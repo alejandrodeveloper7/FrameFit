@@ -1,0 +1,26 @@
+[workspace]
+members = ["native"]
+
+[package]
+name = "framefit"
+version = "0.1.0"
+edition = "2021"
+description = "FrameFit - Exact-size window screenshots"
+authors = ["alejandrodeveloper7"]
+repository = "https://github.com/alejandrodeveloper7/FrameFit"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+framefit-native = { path = "native" }
+tauri = { version = "2", features = ["custom-protocol"] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

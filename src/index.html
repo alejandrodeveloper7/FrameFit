@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FrameFit</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main>
+  <section class="card">
+    <div class="card-title">Frame <label class="check end"><input type="checkbox" id="visible" checked> Show</label></div>
+    <div class="row">
+      <label class="num"><span>W</span><input id="w" inputmode="numeric" autocomplete="off" aria-label="Frame width"></label>
+      <button class="icon" id="swap" title="Swap width and height">⇄</button>
+      <label class="num"><span>H</span><input id="h" inputmode="numeric" autocomplete="off" aria-label="Frame height"></label>
+    </div>
+    <div class="row">
+      <select id="preset" aria-label="Saved sizes"></select>
+      <button class="icon" id="save-size" title="Save this size">+</button>
+      <button class="icon" id="drop-size" title="Remove this size from the list">−</button>
+    </div>
+    <div class="row">
+      <label class="num"><span>X</span><input id="x" inputmode="numeric" autocomplete="off" aria-label="Frame left"></label>
+      <label class="num"><span>Y</span><input id="y" inputmode="numeric" autocomplete="off" aria-label="Frame top"></label>
+      <button id="center" title="Center on its screen">Center</button>
+    </div>
+    <select id="screen" aria-label="Screen" hidden></select>
+    <div class="note" id="frame-note" hidden></div>
+  </section>
+
+  <section class="card grow">
+    <div class="card-title">Windows</div>
+    <div class="list" id="windows" role="listbox" aria-label="Open windows"></div>
+    <button class="primary" id="fit" disabled>Fit to frame</button>
+    <div class="layouts" id="layouts"></div>
+    <div class="row">
+      <label class="num"><span>Gap</span><input id="gap" inputmode="numeric" autocomplete="off" aria-label="Gap in pixels"></label>
+      <button id="undo" disabled title="Put the last window back where it was">Undo</button>
+      <button id="exact-toggle" aria-expanded="false">Exact…</button>
+    </div>
+    <form id="exact" hidden>
+      <div class="row">
+        <label class="num"><span>W</span><input id="ew" inputmode="numeric" autocomplete="off" aria-label="Window width"></label>
+        <label class="num"><span>H</span><input id="eh" inputmode="numeric" autocomplete="off" aria-label="Window height"></label>
+      </div>
+      <div class="row">
+        <label class="num"><span>X</span><input id="ex" inputmode="numeric" autocomplete="off" aria-label="Left inside the frame"></label>
+        <label class="num"><span>Y</span><input id="ey" inputmode="numeric" autocomplete="off" aria-label="Top inside the frame"></label>
+        <button id="apply">Apply</button>
+      </div>
+      <div class="hint">X and Y count from the frame's top left corner.</div>
+    </form>
+    <div class="note" id="window-note" hidden></div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">Capture</div>
+    <div class="row">
+      <div class="seg" id="background" role="radiogroup" aria-label="Background">
+        <button data-bg="screen" title="Keep what is behind the windows">Screen</button>
+        <button data-bg="transparent" title="Only the fitted windows, with clean rounded corners">Transparent</button>
+        <button data-bg="color" title="A plain color behind the fitted windows">Color</button>
+      </div>
+      <input type="color" id="color" aria-label="Background color" hidden>
+    </div>
+    <div class="row">
+      <label class="check"><input type="checkbox" id="to-file"> Save PNG</label>
+      <label class="check"><input type="checkbox" id="to-clipboard"> Copy</label>
+      <button class="link end" id="folder"></button>
+    </div>
+    <button class="primary big" id="capture">Capture <kbd id="keys">Ctrl+Shift+F9</kbd></button>
+    <div class="result" id="result" hidden>
+      <div class="thumb"><img id="thumb" alt="Last capture"></div>
+      <div class="txt"><b id="result-size"></b><span id="result-text"></span><button class="link" id="reveal">Show in folder</button></div>
+    </div>
+    <div class="note" id="capture-note" role="alert" hidden></div>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

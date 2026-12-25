@@ -1,0 +1,27 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "FrameFit",
+  "version": "0.1.0",
+  "identifier": "com.framefit.app",
+  "build": {
+    "frontendDist": "../src"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": {
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": false,
+    "publisher": "alejandrodeveloper7",
+    "copyright": "Copyright (c) 2026 alejandrodeveloper7",
+    "shortDescription": "Exact-size window screenshots",
+    "longDescription": "FrameFit resizes any window to an exact size in pixels and captures exactly that area.",
+    "icon": [
+      "icons/icon.ico",
+      "icons/icon.png"
+    ]
+  }
+}
