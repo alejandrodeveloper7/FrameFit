@@ -75,7 +75,8 @@ await scenario('fit a window to the frame and capture it', async (p) => {
   await p.waitForFunction(() => window.desk.windows[0].rect.w === 1980);
   await p.evaluate(() => window.desk.listeners['capture-hotkey']());
   await p.waitForFunction(() => window.desk.shots.length === 2);
-  assert.deepEqual((await p.desk('shots'))[1].placed, []);
+  assert.deepEqual([(await p.desk('shots'))[1].placed, (await p.desk('shots'))[1].background], [[], 'screen']);
+  await p.getByText('the background stayed').waitFor();
 });
 
 await scenario('frame by typing, pasting, arrows, dragging and presets', async (p) => {

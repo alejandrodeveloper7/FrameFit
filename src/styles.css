@@ -20,6 +20,7 @@ button.link { background: none; border: 0; padding: 0; height: auto; color: var(
 button.link:hover { background: none; text-decoration: underline; }
 input, select { background: var(--field); padding: 0 8px; }
 select { flex: 1; }
+.card > select { flex: none; }
 input:focus, select:focus, button:focus-visible { border-color: var(--accent); }
 input.bad { border-color: var(--warn); }
 input[type=checkbox] { height: auto; margin: 0; accent-color: var(--accent2); }

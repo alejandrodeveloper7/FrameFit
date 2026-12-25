@@ -183,8 +183,11 @@ async function capture() {
     await refresh();
     if (S.toFile && !S.folder) await chooseFolder();
     if (S.toFile && !S.folder) return;
+    const placed = inFrame().map((w) => w.id);
+    // Without a fitted window there is nothing to cut out: capture the screen as it is.
+    const plain = !placed.length && S.background !== 'screen';
     const shot = await host.captureFrame({
-      placed: inFrame().map((w) => w.id), background: S.background, color: rgb(S.color),
+      placed, background: plain ? 'screen' : S.background, color: rgb(S.color),
       folder: S.toFile ? S.folder : null, name: fileName(new Date(), S.area), copy: S.toClipboard,
     });
     S.shot = shot;
@@ -195,6 +198,7 @@ async function capture() {
     $('result-text').textContent = [shot.path && 'Saved', shot.copied && 'Copied'].filter(Boolean).join(' · ');
     $('reveal').hidden = !shot.path;
     $('result').hidden = false;
+    if (plain) note('capture-note', 'No window fitted to the frame, so the background stayed');
   } catch (e) { note('capture-note', String(e)); } finally { capturing = false; }
 }
 
