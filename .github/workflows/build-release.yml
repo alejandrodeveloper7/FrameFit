@@ -104,6 +104,11 @@ jobs:
           [System.Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
           $i.Save("$env:RUNNER_TEMP/desktop.png")
           if ($p.HasExited) { throw "FrameFit closed itself, exit code $($p.ExitCode)" }
+          # The panel's script shows the frame, so its border on screen means that the whole app works.
+          # First frame on the runner's 1024x768 desktop: 800x600, centered.
+          $c = $i.GetPixel([int](($b.Width - 800) / 2) - 1, [int]($b.Height / 2))
+          Write-Host "Desktop $($b.Width)x$($b.Height), frame border $($c.Name)"
+          if ($c.Name -ne 'ff7d8cff') { throw 'The frame is not on screen' }
           Stop-Process $p
 
       - uses: actions/upload-artifact@v7
