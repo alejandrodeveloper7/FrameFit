@@ -25,12 +25,13 @@ input:focus, select:focus, button:focus-visible { border-color: var(--accent); }
 input.bad { border-color: var(--warn); }
 input[type=checkbox] { height: auto; margin: 0; accent-color: var(--accent2); }
 input[type=color] { width: 34px; padding: 2px; flex: none; }
-kbd { font: inherit; font-weight: 400; opacity: .75; margin-left: 6px; font-size: 11.5px; }
 
 main { height: 100%; padding: 8px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 9px 10px 10px; display: flex; flex-direction: column; gap: 7px; flex: none; }
 .card.grow { flex: 1 0 auto; }
 .card-title { color: var(--dim); text-transform: uppercase; font-size: 11px; letter-spacing: .8px; font-weight: 600; display: flex; align-items: center; }
+.card-title .link { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 12px; }
+.card-title .link.busy { color: var(--warn); }
 .card-title .check { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 12px; }
 .end { margin-left: auto; }
 .row { display: flex; align-items: center; gap: 6px; }

@@ -21,17 +21,17 @@ const MAIN = screen(0, 0, 3840, 2160, 1.5, true);
 const THREE = [MAIN, screen(-1920, 0, 1920, 1080, 1), screen(3840, 0, 2560, 1440, 1)];
 const win = (id, app, title, w, h, more) => ({ id, app, title, rect: { x: 50, y: 60, w, h }, minimized: false, ...more });
 const WINDOWS = [
-  win(1, 'MapForge', 'MapForge', 1980, 1290), win(2, 'Unity', 'Demo - SampleScene - Unity 6', 3840, 2112, { min: 1500 }),
+  win(1, 'MapForge', 'MapForge', 1980, 1290), win(2, 'Unity', 'Demo - SampleScene - Unity 6', 3840, 2112, { min: 1500, bar: 0 }),
   win(3, 'notepad', '<b>notes</b>.txt - Notepad', 900, 700), win(4, 'Taskmgr', 'Task Manager', 1000, 800, { admin: true }),
 ];
 
-async function open(monitors = [MAIN], context, hotkey = true) {
+async function open(monitors = [MAIN], context, taken = []) {
   const page = await (context || await browser.newContext({ viewport: { width: 320, height: 800 } })).newPage();
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') page.errors.push(m.text()); });
   await page.addInitScript({ path: new URL('fake-host.js', import.meta.url).pathname });
-  await page.addInitScript((o) => window.fakeDesktop(o), { monitors, windows: structuredClone(WINDOWS), hotkey });
+  await page.addInitScript((o) => window.fakeDesktop(o), { monitors, windows: structuredClone(WINDOWS), taken });
   await page.goto(url);
   await page.waitForFunction(() => window.desk.frame && document.querySelector('.win'));
   page.setDefaultTimeout(4000);
@@ -149,15 +149,54 @@ await scenario('three screens', async (p) => {
   await p.shot('three-screens');
 }, THREE);
 
+await scenario('only the inside of a window', async (p) => {
+  await p.check('#inside');
+  await p.getByText('MapForge · 1978 × 1259').waitFor();
+  await p.locator('.win').nth(0).click();
+  assert.equal(await p.getByLabel('Left half').isDisabled(), true);
+  await p.click('#fit');
+  await p.getByText('Exactly 2880 × 1800').waitFor();
+  assert.deepEqual(await p.rect(1), { x: 479, y: 150, w: 2882, h: 1831 });
+  await p.click('#capture');
+  await p.waitForFunction(() => window.desk.shots.length === 1);
+  assert.deepEqual((await p.desk('shots'))[0].inside, [1]);
+  await p.shot('inside');
+  await p.uncheck('#inside'); await p.click('#undo');
+  await p.waitForFunction(() => window.desk.windows[0].rect.w === 1980);
+  assert.deepEqual(await p.rect(1), WINDOWS[0].rect);
+  await p.check('#inside'); await p.locator('.win').nth(1).click(); await p.click('#fit');
+  await p.getByText('draws its own title bar').waitFor();
+});
+
+await scenario('choosing the shortcut', async (p) => {
+  assert.deepEqual(await p.desk('hotkey'), [6, 120]);
+  await p.click('#shortcut');
+  await p.getByText('Press keys').waitFor();
+  assert.equal(await p.desk('hotkey'), null);
+  await p.shot('shortcut');
+  await p.keyboard.press('a'); // cannot be used alone
+  await p.keyboard.press('Control+Alt+K');
+  await p.locator('#shortcut', { hasText: 'Ctrl+Alt+K' }).waitFor();
+  assert.deepEqual(await p.desk('hotkey'), [3, 75]);
+  await p.click('#shortcut'); await p.keyboard.press('F8');
+  await p.getByText('F8 is used by another app').waitFor();
+  await p.waitForFunction(() => window.desk.hotkey?.[1] === 75);
+  await p.click('#shortcut'); await p.keyboard.press('Escape');
+  await p.locator('#shortcut', { hasText: 'Ctrl+Alt+K' }).waitFor();
+  await p.click('#shortcut'); await p.keyboard.press('Delete');
+  await p.getByText('Set a shortcut').waitFor();
+  assert.equal(await p.desk('hotkey'), null);
+}, [MAIN], null, [119]);
+
 await scenario('settings are remembered, a lost screen is not', async (p) => {
   await p.selectOption('#screen', '2'); await p.click('#background [data-bg=screen]'); await p.click('#folder');
   const again = await open(THREE, p.context());
   assert.equal((await again.desk('area')).x, 3680);
   assert.equal(await again.locator('[data-bg=screen].on').count(), 1);
   assert.equal(await again.locator('#folder').textContent(), 'Shots');
-  const alone = await open([screen(0, 0, 1920, 1080, 1, true)], p.context(), false);
+  const alone = await open([screen(0, 0, 1920, 1080, 1, true)], p.context(), [120]);
   assert.deepEqual(await alone.desk('area'), { x: 160, y: 90, w: 1600, h: 900 });
-  assert.equal(await alone.locator('#keys').isHidden(), true);
+  await alone.getByText('Ctrl+Shift+F9 is used by another app').waitFor();
 }, THREE);
 
 await browser.close(); server.close();

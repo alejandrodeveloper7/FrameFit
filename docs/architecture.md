@@ -4,6 +4,7 @@
 src/index.html, styles.css
 src/app.js      state S + DOM
   ├─ layout.js  pure: sizes, cells, centering, names
+  ├─ keys.js    pure: keyboard event to shortcut
   └─ host.js    Tauri calls and events
         │  IPC
 src-tauri/src/main.rs        commands, panel window, portable data folder
@@ -25,6 +26,7 @@ src-tauri/native/            Win32, no Tauri
   in black and white right behind the last placed window → `cut_out` → optional color → PNG → file and clipboard.
 
 ## Threads
+Hotkeys belong to the thread that registers them, so `overlay::set_hotkey` sends a message to the frame window.
 The frame and the backdrop are created in Tauri's `setup`, so its message loop serves them. Commands run on worker
 threads and talk to them with `SetWindowPos` / `RedrawWindow`, which Windows forwards to the main thread. `STATE` is never
 locked across a Win32 call.

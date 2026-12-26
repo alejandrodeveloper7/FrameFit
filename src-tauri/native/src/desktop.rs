@@ -13,7 +13,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 pub struct Monitor { pub rect: Rect, pub work: Rect, pub primary: bool, pub scale: f64 }
 
-pub struct Window { pub id: isize, pub title: String, pub app: String, pub rect: Rect, pub minimized: bool }
+/// `rect` is the visible window; `inner` leaves out the title bar, the menu and the borders.
+pub struct Window { pub id: isize, pub title: String, pub app: String, pub rect: Rect, pub inner: Rect, pub minimized: bool }
 
 /// What a window ended up as, and where it was before.
 pub struct Placed { pub rect: Rect, pub before: Rect }
@@ -62,6 +63,15 @@ pub fn visible_rect(h: HWND) -> Option<Rect> {
     let mut r: RECT = unsafe { std::mem::zeroed() };
     let hr = unsafe { DwmGetWindowAttribute(h, DWMWA_EXTENDED_FRAME_BOUNDS as u32, &mut r as *mut _ as *mut c_void, size_of::<RECT>() as u32) };
     if hr == 0 && r.right > r.left { Some(from_win(&r)) } else { outer_rect(h) }
+}
+
+/// The inside of the window, where the app draws. Apps that paint their own title bar have it in here too.
+pub fn inner_rect(h: HWND) -> Option<Rect> {
+    unsafe {
+        let mut r: RECT = std::mem::zeroed();
+        let mut p = POINT { x: 0, y: 0 };
+        (GetClientRect(h, &mut r) != 0 && ClientToScreen(h, &mut p) != 0).then(|| Rect::new(p.x, p.y, r.right, r.bottom))
+    }
 }
 
 fn title(h: HWND) -> String {
@@ -125,7 +135,7 @@ pub fn windows() -> Vec<Window> {
         if pid == me || !is_app_window(h) { return None; }
         let title = title(h);
         if title.is_empty() { return None; }
-        Some(Window { id: h as isize, title, app: app_name(pid), rect: visible_rect(h)?, minimized: unsafe { IsIconic(h) } != 0 })
+        Some(Window { id: h as isize, title, app: app_name(pid), rect: visible_rect(h)?, inner: inner_rect(h)?, minimized: unsafe { IsIconic(h) } != 0 })
     }).collect()
 }
 
@@ -143,12 +153,30 @@ pub fn corner_radius(h: HWND) -> i32 {
     (8.0 * scale).ceil() as i32
 }
 
+/// Windows 11 also rounds the bottom of the inside of a window. These get square corners while this lives.
+pub struct Square(Vec<HWND>);
+
+impl Square {
+    pub fn new(ids: &[isize]) -> Self { Square(ids.iter().map(|i| *i as HWND).filter(|h| set_corners(*h, DWMWCP_DONOTROUND)).collect()) }
+    pub fn has(&self, h: HWND) -> bool { self.0.contains(&h) }
+}
+
+impl Drop for Square {
+    fn drop(&mut self) { for h in &self.0 { set_corners(*h, DWMWCP_DEFAULT); } }
+}
+
+fn set_corners(h: HWND, how: DWM_WINDOW_CORNER_PREFERENCE) -> bool {
+    unsafe { DwmSetWindowAttribute(h, DWMWA_WINDOW_CORNER_PREFERENCE as u32, &how as *const _ as *const c_void, 4) >= 0 }
+}
+
 /// Bring a window to the front and give it focus, so it is captured with its active look.
 pub fn activate(h: HWND) { unsafe { SetForegroundWindow(h); } }
 
-/// Move and resize a window until its visible part is exactly `want`, or as close as the app allows.
-pub fn place(id: isize, want: Rect) -> Result<Placed, String> {
+/// Move and resize a window until its visible part, or only its `inside`, is exactly `want`, or as close as the app allows.
+/// The rects in the answer use the same measure.
+pub fn place(id: isize, want: Rect, inside: bool) -> Result<Placed, String> {
     let h = id as HWND;
+    let measure = if inside { inner_rect } else { visible_rect };
     unsafe {
         if IsWindow(h) == 0 { return Err("That window is closed".into()); }
         if IsHungAppWindow(h) != 0 { return Err("That app is not responding".into()); }
@@ -156,7 +184,7 @@ pub fn place(id: isize, want: Rect) -> Result<Placed, String> {
             ShowWindow(h, SW_RESTORE);
             settle();
         }
-        let before = visible_rect(h).ok_or("Could not measure that window")?;
+        let before = measure(h).ok_or("Could not measure that window")?;
         let mut last = before;
         // Crossing to a monitor with another scale makes apps resize themselves, so measure and correct.
         for _ in 0..5 {
@@ -169,7 +197,7 @@ pub fn place(id: isize, want: Rect) -> Result<Placed, String> {
                 });
             }
             settle();
-            let now = visible_rect(h).ok_or("That window was closed")?;
+            let now = measure(h).ok_or("That window was closed")?;
             if now == want { return Ok(Placed { rect: now, before }); }
             last = now;
         }

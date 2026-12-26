@@ -1,5 +1,6 @@
 // UI state and DOM. Geometry lives in layout.js, everything about Windows behind host.js.
 import * as host from './host.js';
+import { DEFAULT_SHORTCUT, NO_SHORTCUT, shortcutOf } from './keys.js';
 import {
   LAYOUTS, PRESETS, cell, centered, fileName, frameProblem, monitorAt, overlaps, parseSize, rgb, same, sizeKey, sizeText, validSide,
 } from './layout.js';
@@ -9,14 +10,16 @@ const STORE = 'framefit';
 const saved = (() => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } })();
 
 const S = {
-  area: null, monitors: [], windows: [], selected: null, placed: new Set(), undo: null, shot: null,
+  // placed: window id → fitted by its inside only. undo: {id, rect, inside}
+  area: null, monitors: [], windows: [], selected: null, placed: new Map(), undo: null, shot: null,
   sizes: saved.sizes || PRESETS, visible: true, gap: saved.gap || 0, background: saved.background || 'transparent',
   color: saved.color || '#7d8cff', toFile: saved.toFile ?? true, toClipboard: saved.toClipboard ?? true, folder: saved.folder || null,
+  inside: saved.inside || false, shortcut: saved.shortcut || DEFAULT_SHORTCUT,
 };
 
 function store() {
-  const { area, sizes, gap, background, color, toFile, toClipboard, folder } = S;
-  localStorage.setItem(STORE, JSON.stringify({ area, sizes, gap, background, color, toFile, toClipboard, folder }));
+  const { area, sizes, gap, background, color, toFile, toClipboard, folder, inside, shortcut } = S;
+  localStorage.setItem(STORE, JSON.stringify({ area, sizes, gap, background, color, toFile, toClipboard, folder, inside, shortcut }));
 }
 
 /** Text of one of the note lines; empty hides it. */
@@ -96,6 +99,8 @@ function numberField(id, apply) {
 
 // ---- windows ----
 const selected = () => S.windows.find((w) => w.id === S.selected);
+/** What counts as the window now: all of it, or its inside. */
+const measured = (w) => (S.inside ? w.inner : w.rect);
 /** Windows put in the frame that are still there. They are the ones kept with a background other than the screen. */
 const inFrame = () => S.windows.filter((w) => S.placed.has(w.id) && !w.minimized && overlaps(w.rect, S.area));
 
@@ -113,13 +118,16 @@ function drawWindows() {
     row.title = w.title;
     title.textContent = w.title;
     sub.className = 'sub';
-    sub.textContent = [w.app, w.minimized ? 'minimized' : sizeText(w.rect), placed.has(w.id) && 'in frame'].filter(Boolean).join(' · ');
+    sub.textContent = [w.app, w.minimized ? 'minimized' : sizeText(measured(w)), placed.has(w.id) && 'in frame'].filter(Boolean).join(' · ');
     row.append(title, sub);
     return row;
   }));
   if (!S.windows.length) $('windows').innerHTML = '<div class="empty">No open windows</div>';
   const none = !selected();
-  for (const b of [$('fit'), $('apply'), ...$('layouts').children]) b.disabled = none;
+  for (const b of [$('fit'), $('apply')]) b.disabled = none;
+  // Side by side, the title bar of one window would cover the next one.
+  for (const b of $('layouts').children) b.disabled = none || S.inside;
+  $('gap').disabled = S.inside;
   $('undo').disabled = !S.undo;
 }
 
@@ -131,21 +139,23 @@ async function refresh() {
   drawWindows();
 }
 
-async function place(target, id = S.selected, undoing = false) {
+async function place(target, id = S.selected, inside = S.inside, undoing = false) {
   try {
-    const { rect, before } = await host.placeWindow(id, target);
-    S.undo = undoing ? null : { id, rect: before };
-    if (undoing) S.placed.delete(id); else S.placed.add(id);
+    const { rect, before } = await host.placeWindow(id, target, inside);
+    S.undo = undoing ? null : { id, rect: before, inside };
+    if (undoing) S.placed.delete(id); else S.placed.set(id, inside);
     if (same(rect, target)) note('window-note', undoing ? '' : `Exactly ${sizeText(rect)}`, true);
     else if (rect.w === target.w && rect.h === target.h) note('window-note', 'Right size, but the app moved itself');
     else note('window-note', `The app only allows ${sizeText(rect)}`);
-  } catch (e) { note('window-note', String(e)); }
-  await refresh();
+    await refresh();
+    const w = S.windows.find((o) => o.id === id);
+    if (inside && !undoing && w && w.inner.y - w.rect.y < 8) note('window-note', 'This app draws its own title bar, so it counts as inside');
+  } catch (e) { note('window-note', String(e)); await refresh(); }
   drawWindows();
 }
 
 function placeLayout(name) {
-  const to = cell(S.area, name, S.gap);
+  const to = cell(S.area, name, S.inside ? 0 : S.gap);
   if (to.w < 1 || to.h < 1) note('window-note', 'The gap leaves no room for the window');
   else return place(to);
 }
@@ -153,8 +163,9 @@ function placeLayout(name) {
 function fillExact() {
   const w = selected();
   if (!w) return;
-  write('ew', w.rect.w); write('eh', w.rect.h);
-  write('ex', w.rect.x - S.area.x); write('ey', w.rect.y - S.area.y);
+  const r = measured(w);
+  write('ew', r.w); write('eh', r.h);
+  write('ex', r.x - S.area.x); write('ey', r.y - S.area.y);
 }
 
 // ---- capture ----
@@ -187,7 +198,7 @@ async function capture() {
     // Without a fitted window there is nothing to cut out: capture the screen as it is.
     const plain = !placed.length && S.background !== 'screen';
     const shot = await host.captureFrame({
-      placed, background: plain ? 'screen' : S.background, color: rgb(S.color),
+      placed, inside: placed.filter((id) => S.placed.get(id)), background: plain ? 'screen' : S.background, color: rgb(S.color),
       folder: S.toFile ? S.folder : null, name: fileName(new Date(), S.area), copy: S.toClipboard,
     });
     S.shot = shot;
@@ -205,6 +216,48 @@ async function capture() {
 async function chooseFolder() {
   const f = await host.pickFolder(S.folder || undefined);
   if (f) { S.folder = f; store(); drawCapture(); }
+}
+
+// ---- shortcut ----
+let recording = false;
+async function useShortcut(s) {
+  const ok = await host.setHotkey(s);
+  if (ok) { S.shortcut = s; store(); }
+  return ok;
+}
+function drawShortcut() {
+  $('shortcut').textContent = recording ? 'Press keys… (Esc cancels)' : S.shortcut.text || 'Set a shortcut';
+  $('shortcut').classList.toggle('busy', recording);
+}
+/** Listen for the next key combination. The current one is released, or pressing it would capture. */
+async function record() {
+  if (recording) return;
+  recording = true;
+  note('capture-note', '');
+  drawShortcut();
+  const before = S.shortcut;
+  await host.setHotkey(NO_SHORTCUT);
+  const end = async (chosen) => {
+    removeEventListener('keydown', onKey, true); removeEventListener('keyup', onKey, true); removeEventListener('blur', cancel);
+    recording = false;
+    if (!(await useShortcut(chosen))) {
+      note('capture-note', `${chosen.text} is used by another app`);
+      if (chosen !== before) await host.setHotkey(before);
+    }
+    drawShortcut();
+  };
+  const cancel = () => end(before);
+  const onKey = (e) => {
+    if (e.type === 'keyup' && e.keyCode !== 44) return; // Print Screen only sends keyup
+    e.preventDefault(); e.stopPropagation();
+    if (e.repeat) return;
+    const plain = !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey;
+    if (plain && e.key === 'Escape') return cancel();
+    if (plain && (e.key === 'Delete' || e.key === 'Backspace')) return end(NO_SHORTCUT);
+    const s = shortcutOf(e);
+    if (s) end(s);
+  };
+  addEventListener('keydown', onKey, true); addEventListener('keyup', onKey, true); addEventListener('blur', cancel);
 }
 
 // ---- wiring ----
@@ -238,7 +291,7 @@ function wire() {
     $('layouts').append(b);
   }
   $('fit').onclick = () => placeLayout('full');
-  $('undo').onclick = () => place(S.undo.rect, S.undo.id, true);
+  $('undo').onclick = () => place(S.undo.rect, S.undo.id, S.undo.inside, true);
   $('windows').onclick = (e) => {
     const row = e.target.closest('.win');
     if (!row) return;
@@ -248,6 +301,7 @@ function wire() {
     fillExact();
   };
   $('windows').ondblclick = () => { if (selected()) placeLayout('full'); };
+  $('inside').onchange = (e) => { S.inside = e.target.checked; store(); note('window-note', ''); drawWindows(); fillExact(); };
   numberField('gap', () => { const n = read('gap', (v) => v >= 0 && v <= 2000); if (n !== null) { S.gap = n; store(); } });
   $('exact-toggle').onclick = () => {
     const open = $('exact').hidden;
@@ -269,6 +323,7 @@ function wire() {
   $('to-clipboard').onchange = (e) => { S.toClipboard = e.target.checked; store(); drawCapture(); };
   $('folder').onclick = chooseFolder;
   $('capture').onclick = capture;
+  $('shortcut').onclick = record;
   $('reveal').onclick = () => host.reveal(S.shot.path).catch((e) => note('capture-note', String(e)));
   host.onHotkey(capture);
   host.onFrameMoved((area) => { S.area = area; showArea(); store(); });
@@ -279,12 +334,14 @@ async function start() {
   const info = await host.desktopInfo();
   S.monitors = info.monitors;
   S.folder ||= info.pictures;
-  $('keys').hidden = !info.hotkey;
   $('screen').replaceChildren(...S.monitors.map((m, i) =>
     new Option(`Screen ${i + 1}${m.primary ? ' (main)' : ''} · ${sizeText(m.rect)} · ${Math.round(m.scale * 100)}%`, i)));
   $('screen').hidden = S.monitors.length < 2;
   write('gap', S.gap);
+  $('inside').checked = S.inside;
   drawCapture();
+  drawShortcut();
+  if (!(await useShortcut(S.shortcut))) note('capture-note', `${S.shortcut.text} is used by another app. Click it to choose another.`);
   // Last frame if its screen is still there; else a centered one that fits.
   const main = rects()[0];
   const kept = saved.area && rects().some((m) => overlaps(saved.area, m)) ? saved.area : null;

@@ -17,6 +17,8 @@ pub enum Event { Moved(Rect), Hotkey }
 
 const ACCENT: COLORREF = 0x00ff_8c7d; // BGR of #7d8cff
 const HOTKEY_ID: i32 = 1;
+/// To the frame window: use this hotkey (wparam = MOD_* flags, lparam = virtual key, 0 = none). Answers 1 when it worked.
+const WM_SET_HOTKEY: u32 = WM_APP + 1;
 
 static FRAME: AtomicIsize = AtomicIsize::new(0);
 static BACKDROP: AtomicIsize = AtomicIsize::new(0);
@@ -127,6 +129,11 @@ unsafe extern "system" fn frame_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
             }
             return 0;
         }
+        WM_SET_HOTKEY => {
+            // Hotkeys belong to the thread that registers them, so this must run here.
+            UnregisterHotKey(h, HOTKEY_ID);
+            return (lp == 0 || RegisterHotKey(h, HOTKEY_ID, wp as u32 | MOD_NOREPEAT, lp as u32) != 0) as LRESULT;
+        }
         WM_HOTKEY => { tell(Event::Hotkey); return 0; }
         WM_ERASEBKGND => return 1,
         WM_PAINT => { paint(h); return 0; }
@@ -176,14 +183,17 @@ unsafe fn make(class: &str, title: &str, proc: WNDPROC, ex: u32) -> Result<HWND,
     Ok(h)
 }
 
-/// Create both windows, hidden. Returns false in `Ok` when the capture hotkey (Ctrl+Shift+F9) is taken by another app.
-pub fn create(listener: impl Fn(Event) + Send + Sync + 'static) -> Result<bool, String> {
+/// Replace the capture hotkey; `key` 0 leaves none. False when another app has it, and then there is none.
+pub fn set_hotkey(modifiers: u32, key: u32) -> bool { unsafe { SendMessageW(frame(), WM_SET_HOTKEY, modifiers as usize, key as isize) != 0 } }
+
+/// Create both windows, hidden.
+pub fn create(listener: impl Fn(Event) + Send + Sync + 'static) -> Result<(), String> {
     let _ = LISTENER.set(Box::new(listener));
     unsafe {
         FRAME.store(make("FrameFitFrame", "FrameFit frame", Some(frame_proc), WS_EX_TOPMOST)? as isize, SeqCst);
         BACKDROP.store(make("FrameFitBackdrop", "FrameFit backdrop", Some(backdrop_proc), WS_EX_NOACTIVATE)? as isize, SeqCst);
-        Ok(RegisterHotKey(frame(), HOTKEY_ID, MOD_CONTROL | MOD_SHIFT | MOD_NOREPEAT, VK_F9 as u32) != 0)
     }
+    Ok(())
 }
 
 /// Show the backdrop right behind `front`.

@@ -34,3 +34,12 @@ Made by `scripts/readme-image.mjs`, so it can be redrawn after a UI change. The 
 Shared layout of the sibling repos; the GIF also works alone in a portfolio. `scripts/readme-hero.mjs` draws it as a function of
 time, so any frame can be checked, and it starts on the finished picture because many places show only the first frame. The main
 window plays ClipForge's original demo game: color and movement, and no app interface that could be mistaken for the frame.
+
+**D-010 · 2026-12-26 · "Inside only" is one switch for the whole Windows card**
+The client area is what a game or a page draws in. The switch changes what every size in the card means, so there is one
+measure on screen at a time. Layouts are off in this mode: the title bar of one window would cover the next. Apps that paint
+their own title bar have it inside the client area; the panel says so instead of guessing its height.
+
+**D-011 · 2026-12-26 · Square corners during an "inside" capture**
+Windows 11 rounds the bottom of the client area, which would cut a full 1920×1080 picture. The window gets
+`DWMWCP_DONOTROUND` only while it is captured. If Windows refuses, the corners are treated as in any other window.
