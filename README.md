@@ -1,10 +1,10 @@
 # FrameFit
 
-![FrameFit: a window fitted to a 2880 × 1800 frame, with the FrameFit panel next to it](docs/screenshot.png)
+![A game window snaps to a 2880 × 1800 frame and is captured at that exact size, then three windows are placed in the frame and captured as a collage](docs/hero.gif)
 
-A portable Windows tool for screenshots at an exact size. Type the size you need, fit any open window to it and capture exactly those pixels.
+**Any window, at the exact size you need.** FrameFit is a portable Windows app for pixel-perfect screenshots. Type a size, fit any open window to it and capture exactly those pixels, one window at a time or as a collage. It is made for portfolios, store pages, documentation and blog posts.
 
-It is made for anyone who has to deliver images of a precise size: portfolios, store pages, documentation, READMEs and blog posts.
+![FrameFit with a window fitted to a 2880 × 1800 frame and its panel on the right](docs/screenshot.png)
 
 **Download:** get the latest `FrameFit-<version>-portable-win64.zip` from [Releases](../../releases), unzip it and run `FrameFit.exe`. There is nothing to install, and the app works offline.
 

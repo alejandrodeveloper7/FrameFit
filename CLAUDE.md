@@ -41,6 +41,6 @@ apps' windows to it and captures exactly that area.
   the `assemblyIdentity` in `src-tauri/windows-app-manifest.xml` (as X.Y.Z.0) together. CI fails if they differ.
 
 ## Public presentation
-- `README.md` is for users: picture on top, highlights, all features, how to build and test. Nothing about this harness
+- `README.md` is for users: title, horizontal animated GIF, short description, picture of the app, highlights, all features, how to build and test. Nothing about this harness
   or the release process.
 - Docs, comments, commits and pull requests are neutral: no personal data, no quotes of conversations. No paid assets.
