@@ -13,6 +13,7 @@
 - **Exact to the pixel:** a 2880 × 1800 frame gives a 2880 × 1800 PNG, whatever the Windows display scale.
 - **Resizes the window for you:** pick any open window and it fills the frame. The invisible borders that Windows adds are taken into account.
 - **Clean corners:** the rounded corners of Windows 11 come out transparent, or over a color you choose, instead of showing what was behind.
+- **With or without the title bar:** fit the whole window, or only its inside, so a game or a web page gets exactly 1920 × 1080.
 - **Collages:** place several windows in halves and quarters of the frame, with the gap you want.
 - **Portable and offline:** one small .exe, no install and no account.
 
@@ -26,12 +27,13 @@
 - **Windows:**
   - A live list of the open windows with their real visible size.
   - "Fit to frame", eight half and quarter layouts, and exact size and position in pixels.
+  - "Inside only" measures the window without its title bar, menu and borders, and the picture stays full up to its corners.
   - Some apps have a minimum size. FrameFit measures the window afterwards and tells you what it really got.
   - Undo puts the last window back where it was.
 - **Capture:**
   - Save a PNG, copy to the clipboard, or both. Files are never overwritten.
   - Background: the screen as it is, transparent, or a plain color.
-  - `Ctrl+Shift+F9` captures from any app.
+  - A shortcut captures from any app: `Ctrl+Shift+F9`, or the keys you choose.
   - The FrameFit panel, the frame and the mouse pointer never appear in the picture, even when they are on top of it.
 
 Requirements: Windows 11 (or Windows 10 version 2004 and later) with Microsoft Edge WebView2, which Windows 11 already includes. The .exe is not signed, so SmartScreen may warn the first time. Choose "More info" and then "Run anyway".

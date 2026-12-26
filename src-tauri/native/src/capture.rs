@@ -1,6 +1,6 @@
 //! Grab the pixels of an area of the desktop, and the clipboard.
 
-use crate::desktop::{activate, corner_radius, monitors, on_screen, settle, visible_rect, wide};
+use crate::desktop::{activate, corner_radius, monitors, on_screen, settle, visible_rect, wide, Square};
 use crate::geometry::{covered, Rect};
 use crate::image::{cut_out, over, Image};
 use crate::overlay::{hide_backdrop, show_backdrop, Hidden};
@@ -49,8 +49,9 @@ pub fn grab(r: &Rect) -> Result<Image, String> {
 }
 
 /// Capture `area` without FrameFit's own windows (`own` plus the frame). `placed` are the windows that belong to the
-/// picture; with a background other than the screen, everything behind them is replaced.
-pub fn capture(area: Rect, placed: &[isize], background: Background, own: &[isize]) -> Result<Image, String> {
+/// picture; with a background other than the screen, everything behind them is replaced. Those in `inside` were fitted
+/// without their title bar and must fill the picture up to its corners.
+pub fn capture(area: Rect, placed: &[isize], inside: &[isize], background: Background, own: &[isize]) -> Result<Image, String> {
     if area.w < 1 || area.h < 1 { return Err("The frame has no size".into()); }
     let screens: Vec<Rect> = monitors().iter().map(|m| m.rect).collect();
     if !covered(&area, &screens) { return Err("Part of the frame is outside the screen. Move it or make it smaller.".into()); }
@@ -63,6 +64,7 @@ pub fn capture(area: Rect, placed: &[isize], background: Background, own: &[isiz
     if let Some(top) = front.first() {
         if unsafe { GetForegroundWindow() } != *top { activate(*top); std::thread::sleep(std::time::Duration::from_millis(150)); }
     }
+    let square = Square::new(inside);
     let _hidden = Hidden::new(own);
     settle();
     if background == Background::Screen { return grab(&area); }
@@ -73,7 +75,7 @@ pub fn capture(area: Rect, placed: &[isize], background: Background, own: &[isiz
     let shots = (shot(0x0000_0000), shot(0x00ff_ffff));
     hide_backdrop();
     let rects: Vec<(Rect, i32)> = order.iter()
-        .filter_map(|h| visible_rect(*h).map(|r| (Rect::new(r.x - area.x, r.y - area.y, r.w, r.h), corner_radius(*h))))
+        .filter_map(|h| visible_rect(*h).map(|r| (Rect::new(r.x - area.x, r.y - area.y, r.w, r.h), if square.has(*h) { 0 } else { corner_radius(*h) })))
         .collect();
     let cut = cut_out(shots.0?, &shots.1?, &rects);
     Ok(match background { Background::Color(c) => over(cut, c), _ => cut })

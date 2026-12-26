@@ -24,14 +24,14 @@ pub fn covered(r: &Rect, monitors: &[Rect]) -> bool {
     seen.iter().filter_map(|m| m.intersect(r)).map(|i| i.area()).sum::<i64>() >= r.area()
 }
 
-/// Window rect to ask for so that the *visible* rect becomes `want`, given both rects now.
-/// Windows 10 and 11 keep invisible resize borders inside the window rect.
-pub fn outer_for(want: &Rect, outer: &Rect, visible: &Rect) -> Rect {
+/// Window rect to ask for so that its `measured` part (what is visible, or only the inside) becomes `want`, given both
+/// rects now. Windows 10 and 11 keep invisible resize borders inside the window rect.
+pub fn outer_for(want: &Rect, outer: &Rect, measured: &Rect) -> Rect {
     Rect::new(
-        want.x - (visible.x - outer.x),
-        want.y - (visible.y - outer.y),
-        want.w + (outer.w - visible.w),
-        want.h + (outer.h - visible.h),
+        want.x - (measured.x - outer.x),
+        want.y - (measured.y - outer.y),
+        want.w + (outer.w - measured.w),
+        want.h + (outer.h - measured.h),
     )
 }
 

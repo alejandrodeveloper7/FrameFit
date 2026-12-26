@@ -1,16 +1,21 @@
 // A small fake Windows desktop behind window.__TAURI__, for the UI tests and the README picture.
 // Runs in the page. `min`: smallest size an app accepts.
-window.fakeDesktop = ({ monitors, windows, hotkey = true }) => {
-  const D = window.desk = { area: null, windows, shots: [], frame: false, listeners: {}, folder: 'D:\\Shots', fail: null };
+window.fakeDesktop = ({ monitors, windows, taken = [] }) => {
+  const D = window.desk = { area: null, windows, shots: [], frame: false, listeners: {}, hotkey: null, folder: 'D:\\Shots', fail: null };
+  // Title bar of `bar` pixels and a border of one.
+  const inner = (r, bar) => ({ x: r.x + 1, y: r.y + bar, w: r.w - 2, h: r.h - bar - 1 });
   const cmds = {
-    desktop_info: () => ({ monitors, area: { x: 0, y: 0, w: 0, h: 0 }, hotkey, pictures: 'C:\\Users\\Me\\Pictures\\FrameFit' }),
+    desktop_info: () => ({ monitors, area: { x: 0, y: 0, w: 0, h: 0 }, pictures: 'C:\\Users\\Me\\Pictures\\FrameFit' }),
     set_area: ({ area }) => { D.area = area; }, show_frame: ({ on }) => { D.frame = on; },
-    list_windows: () => D.windows.map(({ min, ...w }) => structuredClone(w)),
-    place_window: ({ id, area }) => {
-      const w = D.windows.find((o) => o.id === id), before = w.rect;
+    list_windows: () => D.windows.map(({ min, bar = 30, ...w }) => structuredClone({ ...w, inner: inner(w.rect, bar) })),
+    // `taken`: virtual keys other apps have.
+    set_hotkey: ({ modifiers, key }) => { const ok = !taken.includes(key); D.hotkey = ok && key ? [modifiers, key] : null; return ok; },
+    place_window: ({ id, area, inside }) => {
+      const w = D.windows.find((o) => o.id === id), bar = w.bar ?? 30, seen = () => (inside ? inner(w.rect, bar) : w.rect), before = seen();
+      if (inside) area = { x: area.x - 1, y: area.y - bar, w: area.w + 2, h: area.h + bar + 1 };
       if (w.admin) throw 'That app runs as administrator, so Windows does not let FrameFit move it';
       w.rect = { ...area, w: Math.max(area.w, w.min || 0) }; w.minimized = false;
-      return { rect: w.rect, before };
+      return { rect: seen(), before };
     },
     capture_frame: (o) => {
       if (D.fail) throw D.fail;

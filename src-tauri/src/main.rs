@@ -22,30 +22,29 @@ impl From<Area> for Rect { fn from(a: Area) -> Self { Rect::new(a.x, a.y, a.w, a
 #[derive(Serialize)]
 struct Screen { rect: Area, work: Area, primary: bool, scale: f64 }
 #[derive(Serialize)]
-struct Desktop { monitors: Vec<Screen>, area: Area, hotkey: bool, pictures: Option<PathBuf> }
+struct Desktop { monitors: Vec<Screen>, area: Area, pictures: Option<PathBuf> }
 #[derive(Serialize)]
-struct Win { id: isize, title: String, app: String, rect: Area, minimized: bool }
+struct Win { id: isize, title: String, app: String, rect: Area, inner: Area, minimized: bool }
 #[derive(Serialize)]
 struct Placed { rect: Area, before: Area }
 #[derive(Serialize)]
 struct Shot { w: usize, h: usize, path: Option<PathBuf>, copied: bool }
 
-/// Whether the capture hotkey is ours, and the preview of the last capture.
+/// The preview of the last capture, and a lock so there is one capture at a time.
 #[derive(Default)]
-struct App { hotkey: Mutex<bool>, preview: Mutex<Vec<u8>>, busy: Mutex<()> }
+struct App { preview: Mutex<Vec<u8>>, busy: Mutex<()> }
 
 fn sane(a: Area) -> Result<Rect, String> {
     if (1..=MAX_SIDE).contains(&a.w) && (1..=MAX_SIDE).contains(&a.h) && a.x.abs() < 100_000 && a.y.abs() < 100_000 { Ok(a.into()) }
     else { Err(format!("Sizes go from 1 to {MAX_SIDE} pixels")) }
 }
 
-/// Monitors, frame, hotkey and the Pictures folder.
+/// Monitors, frame and the Pictures folder.
 #[tauri::command(async)]
-fn desktop_info(app: AppHandle, state: State<'_, App>) -> Desktop {
+fn desktop_info(app: AppHandle) -> Desktop {
     Desktop {
         monitors: monitors().into_iter().map(|m| Screen { rect: m.rect.into(), work: m.work.into(), primary: m.primary, scale: m.scale }).collect(),
         area: overlay::area().into(),
-        hotkey: *state.hotkey.lock().unwrap(),
         pictures: app.path().picture_dir().ok().map(|p| p.join("FrameFit")),
     }
 }
@@ -56,17 +55,21 @@ fn set_area(area: Area) -> Result<(), String> { overlay::set_area(sane(area)?); 
 #[tauri::command(async)]
 fn show_frame(on: bool) { overlay::show_frame(on) }
 
+/// Capture hotkey as MOD_* flags and a virtual key; key 0 = none. False when another app has it.
+#[tauri::command(async)]
+fn set_hotkey(modifiers: u32, key: u32) -> bool { overlay::set_hotkey(modifiers & 0xf, key & 0xff) }
+
 #[tauri::command(async)]
 fn list_windows() -> Vec<Win> {
     desktop::windows().into_iter()
-        .map(|w| Win { id: w.id, title: w.title, app: w.app, rect: w.rect.into(), minimized: w.minimized })
+        .map(|w| Win { id: w.id, title: w.title, app: w.app, rect: w.rect.into(), inner: w.inner.into(), minimized: w.minimized })
         .collect()
 }
 
-/// Move and resize another app's window. The answer says what it really became.
+/// Move and resize another app's window, or only its `inside`. The answer says what it really became.
 #[tauri::command(async)]
-fn place_window(id: isize, area: Area) -> Result<Placed, String> {
-    desktop::place(id, sane(area)?).map(|p| Placed { rect: p.rect.into(), before: p.before.into() })
+fn place_window(id: isize, area: Area, inside: bool) -> Result<Placed, String> {
+    desktop::place(id, sane(area)?, inside).map(|p| Placed { rect: p.rect.into(), before: p.before.into() })
 }
 
 /// "name.png", or "name (2).png" when it exists.
@@ -80,7 +83,7 @@ fn free_path(folder: &Path, name: &str) -> PathBuf {
 /// Saves to `folder` when given, and copies when asked.
 #[tauri::command(async)]
 #[allow(clippy::too_many_arguments)]
-fn capture_frame(window: WebviewWindow, state: State<'_, App>, placed: Vec<isize>, background: String, color: [u8; 3],
+fn capture_frame(window: WebviewWindow, state: State<'_, App>, placed: Vec<isize>, inside: Vec<isize>, background: String, color: [u8; 3],
     folder: Option<PathBuf>, name: String, copy: bool) -> Result<Shot, String> {
     let _one = state.busy.try_lock().map_err(|_| "Already capturing")?;
     if name.contains(['/', '\\', ':']) { return Err("Bad file name".into()); }
@@ -88,7 +91,7 @@ fn capture_frame(window: WebviewWindow, state: State<'_, App>, placed: Vec<isize
         "transparent" => Background::Transparent, "color" => Background::Color(color), _ => Background::Screen,
     };
     let own = window.hwnd().map_err(|e| e.to_string())?.0 as isize;
-    let img = capture::capture(overlay::area(), &placed, background, &[own])?;
+    let img = capture::capture(overlay::area(), &placed, &inside, background, &[own])?;
     let png = to_png(&img)?;
     let path = match folder {
         Some(f) => {
@@ -135,18 +138,17 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .manage(App::default())
         .invoke_handler(tauri::generate_handler![
-            desktop_info, set_area, show_frame, list_windows, place_window, capture_frame, preview, reveal
+            desktop_info, set_area, show_frame, set_hotkey, list_windows, place_window, capture_frame, preview, reveal
         ])
         .setup(|app| {
             // The frame lives on this thread, so Tauri's message loop serves it too.
             let handle = app.handle().clone();
-            let hotkey = overlay::create(move |e| {
+            overlay::create(move |e| {
                 let _ = match e {
                     Event::Moved(r) => handle.emit("frame-moved", Area::from(r)),
                     Event::Hotkey => handle.emit("capture-hotkey", ()),
                 };
             })?;
-            *app.state::<App>().hotkey.lock().unwrap() = hotkey;
 
             // Panel at the right edge of the main monitor, out of the way of a centered frame.
             let main = monitors().into_iter().next().ok_or("No monitor")?;
