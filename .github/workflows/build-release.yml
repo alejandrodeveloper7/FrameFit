@@ -1,0 +1,140 @@
+# Builds FrameFit on Windows and publishes a portable zip.
+# - Pull requests: run tests + build, upload the zip as a workflow artifact.
+# - Push to main: same, then if no release vX.Y.Z exists for the version in src-tauri/tauri.conf.json,
+#   create the tag and the GitHub Release with the zip (D-007). Bumping the version and merging = new release.
+# - Tag vX.Y.Z pushed by hand: still works; the tag must match the version.
+name: Build & Release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      FILE_DESCRIPTION: FrameFit - Exact-size window screenshots
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Tests
+        run: npm test
+
+      - name: Read version
+        id: ver
+        shell: pwsh
+        run: |
+          $v = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          $c = (Select-String -Path src-tauri/Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          $m = ([xml](Get-Content src-tauri/windows-app-manifest.xml -Raw)).assembly.assemblyIdentity.version
+          if ($v -ne $c) { throw "tauri.conf.json version $v != Cargo.toml version $c" }
+          if ("$v.0" -ne $m) { throw "tauri.conf.json version $v != windows-app-manifest.xml version $m" }
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$v") { throw "Tag $env:GITHUB_REF_NAME does not match version v$v" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      # The runner has a desktop: opens a window, fits it to a frame, captures it and counts pixels.
+      - name: Rust tests on a real desktop
+        working-directory: src-tauri
+        env:
+          FRAMEFIT_REAL_WINDOWS: 1
+        run: cargo test --workspace --locked -- --nocapture
+
+      - name: Build exe (MSVC, WebView2 loader linked statically)
+        working-directory: src-tauri
+        run: cargo build --release --locked
+
+      - name: Set file description
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe -OutFile rcedit.exe
+          ./rcedit.exe src-tauri/target/release/framefit.exe --set-version-string FileDescription "$env:FILE_DESCRIPTION" --set-version-string OriginalFilename "FrameFit.exe" --set-version-string InternalName "FrameFit"
+
+      - name: Check exe metadata
+        shell: pwsh
+        run: |
+          $i = (Get-Item src-tauri/target/release/framefit.exe).VersionInfo
+          $i | Format-List ProductName, FileDescription, FileVersion, ProductVersion, CompanyName, LegalCopyright, OriginalFilename
+          if ($i.ProductName -ne 'FrameFit') { throw 'ProductName missing' }
+          if ($i.FileDescription -ne $env:FILE_DESCRIPTION) { throw 'FileDescription missing' }
+          if ($i.ProductVersion -ne '${{ steps.ver.outputs.version }}') { throw 'Version mismatch' }
+          if (-not $i.CompanyName -or -not $i.LegalCopyright) { throw 'Publisher / copyright missing' }
+
+      - name: Package portable zip
+        id: pkg
+        shell: pwsh
+        run: |
+          $v = '${{ steps.ver.outputs.version }}'
+          New-Item -ItemType Directory -Force dist/FrameFit | Out-Null
+          Copy-Item src-tauri/target/release/framefit.exe dist/FrameFit/FrameFit.exe
+          Copy-Item LICENSE dist/FrameFit/LICENSE.txt
+          (Get-Content packaging/README.txt -Raw).Replace('{{VERSION}}', $v) | Set-Content dist/FrameFit/README.txt -NoNewline
+          $zip = "FrameFit-$v-portable-win64.zip"
+          Compress-Archive -Path dist/FrameFit -DestinationPath "dist/$zip" -Force
+          "zip=dist/$zip" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: FrameFit-${{ steps.ver.outputs.version }}-portable-win64
+          path: dist/FrameFit/
+
+      - name: The app starts
+        shell: pwsh
+        run: |
+          $p = Start-Process dist/FrameFit/FrameFit.exe -PassThru
+          Start-Sleep 8
+          Add-Type -AssemblyName System.Drawing, System.Windows.Forms
+          $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+          $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $i.Save("$env:RUNNER_TEMP/desktop.png")
+          if ($p.HasExited) { throw "FrameFit closed itself, exit code $($p.ExitCode)" }
+          # The panel's script shows the frame, so its border on screen means that the whole app works.
+          # First frame on the runner's 1024x768 desktop: 800x600, centered.
+          $c = $i.GetPixel([int](($b.Width - 800) / 2) - 1, [int]($b.Height / 2))
+          Write-Host "Desktop $($b.Width)x$($b.Height), frame border $($c.Name)"
+          if ($c.Name -ne 'ff7d8cff') { throw 'The frame is not on screen' }
+          Stop-Process $p
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop-screenshot
+          path: ${{ runner.temp }}/desktop.png
+
+      - name: Release needed?
+        id: rel
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = 'v${{ steps.ver.outputs.version }}'
+          gh release view $tag --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -eq 0) { "publish=false" >> $env:GITHUB_OUTPUT; Write-Host "$tag already released" }
+          else { "publish=true" >> $env:GITHUB_OUTPUT; Write-Host "Publishing $tag" }
+          $global:LASTEXITCODE = 0
+
+      - name: Publish release
+        if: github.ref_type == 'tag' || steps.rel.outputs.publish == 'true'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          name: FrameFit ${{ steps.ver.outputs.version }}
+          files: ${{ steps.pkg.outputs.zip }}
+          generate_release_notes: true
