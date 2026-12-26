@@ -49,4 +49,4 @@ Events: `frame-moved {x, y, w, h}`, `capture-hotkey`. Helpers: `sane`, `free_pat
 ## Tests and scripts
 - `tests/layout.test.mjs`; `tests/ui/run.mjs` (Playwright) on `tests/ui/fake-host.js`, a fake desktop (`window.desk`).
 - `src-tauri/native/tests/desktop.rs`: end to end on a real desktop. `FRAMEFIT_REAL_WINDOWS=1` adds the checks that need real DWM.
-- `scripts/readme-image.mjs`: redraws `docs/screenshot.png`. `scripts/cross-windows-gnu.toml`: Cargo config to build from Linux.
+- `scripts/readme-image.mjs`: redraws `docs/screenshot.png`. `scripts/readme-hero.mjs`: redraws `docs/hero.gif` (give it a folder to get stills). `scripts/cross-windows-gnu.toml`: Cargo config to build from Linux.

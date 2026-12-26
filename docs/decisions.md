@@ -29,3 +29,8 @@ Bump the version and merge; CI creates the tag and the release.
 
 **D-008 · 2026-12-25 · README picture is a drawn desktop with the real panel**
 Made by `scripts/readme-image.mjs`, so it can be redrawn after a UI change. The window shown is MapForge, an own app.
+
+**D-009 · 2026-12-26 · README opens with an animated picture, then a short description, then the app**
+Shared layout of the sibling repos; the GIF also works alone in a portfolio. `scripts/readme-hero.mjs` draws it as a function of
+time, so any frame can be checked, and it starts on the finished picture because many places show only the first frame. The main
+window plays ClipForge's original demo game: color and movement, and no app interface that could be mistaken for the frame.
