@@ -35,7 +35,12 @@ apps' windows to it and captures exactly that area.
 - A window's size means its visible bounds (`visible_rect`), never `GetWindowRect`.
 - Commands that touch windows are `#[tauri::command(async)]`: the main thread runs the message loop of the frame.
 - No new runtime dependency without a decision entry. The JS side has zero dependencies on purpose.
-- UI text in English. Dark theme only; colors come from the CSS variables in `src/styles.css`. Titles of other apps'
+- Every text of the interface lives in `src/i18n.js`, in English and Spanish at the same time. Rust never writes a sentence: a
+  failure is an id, or "id detail", with its text in `err.<id>` (D-014).
+- `src/common/` is the common base shared by several apps. Never edit it for FrameFit only: read its `README.md` first.
+- The only address the app contacts is `api.github.com` (`csp` in `tauri.conf.json`). `open_url` opens only pages of this repository.
+- The license is MIT with the Commons Clause: write "source available", never "open source".
+- Dark theme only; colors come from the CSS variables in `src/styles.css`. Titles of other apps'
   windows reach the DOM only as text.
 - Bump the version in `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, the root package in `src-tauri/Cargo.lock` and
   the `assemblyIdentity` in `src-tauri/windows-app-manifest.xml` (as X.Y.Z.0) together. CI fails if they differ.

@@ -7,11 +7,12 @@ import assert from 'node:assert/strict';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const root = new URL('../../src/', import.meta.url), shots = process.argv[2];
+const CSP = JSON.parse(readFileSync(new URL('../../src-tauri/tauri.conf.json', import.meta.url), 'utf8')).app.security.csp; // the one of the app
 const MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css' };
 const server = createServer((q, r) => {
   const f = new URL('.' + (q.url === '/' ? '/index.html' : q.url), root);
   if (!existsSync(f)) return r.writeHead(404).end();
-  r.writeHead(200, { 'content-type': MIME[f.pathname.split('.').pop()] }).end(readFileSync(f));
+  r.writeHead(200, { 'content-type': MIME[f.pathname.split('.').pop()], 'content-security-policy': CSP }).end(readFileSync(f));
 }).listen(0);
 const url = `http://localhost:${server.address().port}/`;
 const browser = await chromium.launch();
@@ -25,13 +26,14 @@ const WINDOWS = [
   win(3, 'notepad', '<b>notes</b>.txt - Notepad', 900, 700), win(4, 'Taskmgr', 'Task Manager', 1000, 800, { admin: true }),
 ];
 
-async function open(monitors = [MAIN], context, taken = []) {
+async function open(monitors = [MAIN], context, taken = [], version = '') {
   const page = await (context || await browser.newContext({ viewport: { width: 320, height: 800 } })).newPage();
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') page.errors.push(m.text()); });
   await page.addInitScript({ path: new URL('fake-host.js', import.meta.url).pathname });
-  await page.addInitScript((o) => window.fakeDesktop(o), { monitors, windows: structuredClone(WINDOWS), taken });
+  await page.addInitScript((o) => window.fakeDesktop(o), { monitors, windows: structuredClone(WINDOWS), taken, version });
+  await page.route('https://api.github.com/**', (r) => r.fulfill({ json: { tag_name: 'v9.9.0' }, headers: { 'access-control-allow-origin': '*' } }));
   await page.goto(url);
   await page.waitForFunction(() => window.desk.frame && document.querySelector('.win'));
   page.setDefaultTimeout(4000);
@@ -198,6 +200,38 @@ await scenario('settings are remembered, a lost screen is not', async (p) => {
   assert.deepEqual(await alone.desk('area'), { x: 160, y: 90, w: 1600, h: 900 });
   await alone.getByText('Ctrl+Shift+F9 is used by another app').waitFor();
 }, THREE);
+
+await scenario('settings: language, color and new version', async (p) => {
+  const fits = () => p.evaluate(() => [document.querySelector('main'), document.querySelector('dialog'), ...document.querySelectorAll('.card, .card-title, .row, .seg, .seg button, .card button')]
+    .filter((e) => e && !e.hidden && !e.matches('.link') && e.scrollWidth > e.clientWidth + 1).map((e) => e.id || e.className || e.textContent));
+  await p.waitForSelector('#update:not([hidden])');
+  assert.deepEqual(await p.desk('accent'), [125, 140, 255]);
+  await p.locator('.win').first().click(); await p.click('#fit'); await p.click('#capture'); await p.click('#exact-toggle');
+  await p.getByText('Saved · Copied').waitFor();
+  await p.click('#settings'); await p.click('.base-color[title=teal]');
+  await p.waitForFunction(() => window.desk.accent.join() === '69,205,185');
+  await p.shot('settings');
+  await p.selectOption('.base select', 'es');
+  assert.deepEqual(await fits(), []);
+  await p.shot('settings-es');
+  await p.keyboard.press('Escape');
+  await p.getByText('Guardada · Copiada').waitFor();
+  assert.equal(await p.textContent('#capture'), 'Capturar');
+  assert.equal(await p.getByLabel('Mitad izquierda').count(), 1);
+  assert.deepEqual(await fits(), []);
+  await p.shot('spanish');
+  await p.locator('.win').nth(3).click(); await p.click('#fit');
+  await p.getByText('se ejecuta como administrador').waitFor();
+  await p.click('#folder');
+  assert.equal((await p.desk('asked')).title, 'Guardar las capturas en');
+  await p.click('#update');
+  assert.deepEqual(await fits(), []);
+  await p.shot('update');
+  await p.click('.base-main');
+  await p.waitForFunction(() => window.desk.opened === 'https://github.com/alejandrodeveloper7/FrameFit/releases/latest');
+  await p.click('#update'); await p.getByText('Saltar esta versión').click();
+  assert.equal(await p.locator('#update').isHidden(), true);
+}, [MAIN], null, [], '0.3.0');
 
 await browser.close(); server.close();
 process.exit(failed ? 1 : 0);

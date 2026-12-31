@@ -27,7 +27,7 @@ pub fn grab(r: &Rect) -> Result<Image, String> {
         };
         let mut bits = std::ptr::null_mut();
         let bmp = CreateDIBSection(dc, &info, DIB_RGB_COLORS, &mut bits, std::ptr::null_mut(), 0);
-        let mut out = Err("Not enough memory for this capture".to_string());
+        let mut out = Err("noMemory".to_string());
         if !bmp.is_null() {
             let old = SelectObject(dc, bmp);
             if BitBlt(dc, 0, 0, r.w, r.h, screen, r.x, r.y, SRCCOPY | CAPTUREBLT) != 0 {
@@ -37,7 +37,7 @@ pub fn grab(r: &Rect) -> Result<Image, String> {
                 for p in px.chunks_exact_mut(4) { p.swap(0, 2); p[3] = 255; }
                 out = Ok(Image { w, h, px });
             } else {
-                out = Err(format!("Windows could not copy the screen (error {})", GetLastError()));
+                out = Err(format!("noCopy {}", GetLastError()));
             }
             SelectObject(dc, old);
             DeleteObject(bmp);
@@ -52,13 +52,13 @@ pub fn grab(r: &Rect) -> Result<Image, String> {
 /// picture; with a background other than the screen, everything behind them is replaced. Those in `inside` were fitted
 /// without their title bar and must fill the picture up to its corners.
 pub fn capture(area: Rect, placed: &[isize], inside: &[isize], background: Background, own: &[isize]) -> Result<Image, String> {
-    if area.w < 1 || area.h < 1 { return Err("The frame has no size".into()); }
+    if area.w < 1 || area.h < 1 { return Err("empty".into()); }
     let screens: Vec<Rect> = monitors().iter().map(|m| m.rect).collect();
-    if !covered(&area, &screens) { return Err("Part of the frame is outside the screen. Move it or make it smaller.".into()); }
+    if !covered(&area, &screens) { return Err("outside".into()); }
 
     let front = on_screen(placed);
     if front.is_empty() && background != Background::Screen {
-        return Err("Fit a window to the frame first, or set the background to Screen".into());
+        return Err("nothing".into());
     }
     // Clicking our button made the captured app look inactive.
     if let Some(top) = front.first() {
@@ -70,7 +70,7 @@ pub fn capture(area: Rect, placed: &[isize], inside: &[isize], background: Backg
     if background == Background::Screen { return grab(&area); }
 
     let order = on_screen(placed);
-    let last = *order.last().ok_or("That window was closed")?;
+    let last = *order.last().ok_or("closed")?;
     let shot = |color| { show_backdrop(&area, last, color); settle(); grab(&area) };
     let shots = (shot(0x0000_0000), shot(0x00ff_ffff));
     hide_backdrop();
@@ -111,11 +111,11 @@ pub fn copy(img: &Image, png: &[u8]) -> Result<(), String> {
         let head = std::slice::from_raw_parts(&head as *const _ as *const u8, size_of::<BITMAPINFOHEADER>());
         // Another app may hold the clipboard for a moment.
         if !(0..10).any(|_| OpenClipboard(std::ptr::null_mut()) != 0 || { std::thread::sleep(std::time::Duration::from_millis(30)); false }) {
-            return Err("Another app is using the clipboard".into());
+            return Err("clipboardBusy".into());
         }
         EmptyClipboard();
         let ok = put(RegisterClipboardFormatW(wide("PNG").as_ptr()), &[png]) & put(CF_DIB as u32, &[head, &rows]);
         CloseClipboard();
-        if ok { Ok(()) } else { Err("Could not copy to the clipboard".into()) }
+        if ok { Ok(()) } else { Err("clipboard".into()) }
     }
 }

@@ -178,26 +178,26 @@ pub fn place(id: isize, want: Rect, inside: bool) -> Result<Placed, String> {
     let h = id as HWND;
     let measure = if inside { inner_rect } else { visible_rect };
     unsafe {
-        if IsWindow(h) == 0 { return Err("That window is closed".into()); }
-        if IsHungAppWindow(h) != 0 { return Err("That app is not responding".into()); }
+        if IsWindow(h) == 0 { return Err("closed".into()); }
+        if IsHungAppWindow(h) != 0 { return Err("hung".into()); }
         if IsIconic(h) != 0 || IsZoomed(h) != 0 {
             ShowWindow(h, SW_RESTORE);
             settle();
         }
-        let before = measure(h).ok_or("Could not measure that window")?;
+        let before = measure(h).ok_or("noMeasure")?;
         let mut last = before;
         // Crossing to a monitor with another scale makes apps resize themselves, so measure and correct.
         for _ in 0..5 {
-            let outer = outer_rect(h).ok_or("Could not measure that window")?;
+            let outer = outer_rect(h).ok_or("noMeasure")?;
             let ask = outer_for(&want, &outer, &last);
             if SetWindowPos(h, HWND_TOP, ask.x, ask.y, ask.w, ask.h, SWP_NOACTIVATE) == 0 {
                 return Err(match GetLastError() {
-                    ERROR_ACCESS_DENIED => "That app runs as administrator, so Windows does not let FrameFit move it".into(),
-                    e => format!("Windows refused to move that window (error {e})"),
+                    ERROR_ACCESS_DENIED => "admin".into(),
+                    e => format!("moveRefused {e}"),
                 });
             }
             settle();
-            let now = measure(h).ok_or("That window was closed")?;
+            let now = measure(h).ok_or("closed")?;
             if now == want { return Ok(Placed { rect: now, before }); }
             last = now;
         }

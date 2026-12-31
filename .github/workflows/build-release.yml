@@ -83,6 +83,8 @@ jobs:
           New-Item -ItemType Directory -Force dist/FrameFit | Out-Null
           Copy-Item src-tauri/target/release/framefit.exe dist/FrameFit/FrameFit.exe
           Copy-Item LICENSE dist/FrameFit/LICENSE.txt
+          node scripts/notices.mjs dist/FrameFit/THIRD-PARTY-NOTICES.txt
+          if ($LASTEXITCODE -ne 0) { throw 'Could not write the license notices' }
           (Get-Content packaging/README.txt -Raw).Replace('{{VERSION}}', $v) | Set-Content dist/FrameFit/README.txt -NoNewline
           $zip = "FrameFit-$v-portable-win64.zip"
           Compress-Archive -Path dist/FrameFit -DestinationPath "dist/$zip" -Force

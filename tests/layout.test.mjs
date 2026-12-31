@@ -23,9 +23,9 @@ test('finds the monitor of a rect', () => {
 });
 
 test('says why a frame does not fit', () => {
-  assert.equal(frameProblem(area, main), '');
-  assert.match(frameProblem(area, side), /Bigger/);
-  assert.match(frameProblem({ ...area, x: 1000 }, main), /outside/);
+  assert.equal(frameProblem(area, main), null);
+  assert.deepEqual(frameProblem(area, side), ['tooBig', '1920 × 1080']);
+  assert.deepEqual(frameProblem({ ...area, x: 1000 }, main), ['partOutside']);
 });
 
 test('cells fill the frame to the pixel', () => {

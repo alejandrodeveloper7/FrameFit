@@ -10,6 +10,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
+/// The only address `open_url` accepts.
+const REPO: &str = "https://github.com/alejandrodeveloper7/FrameFit";
 /// Biggest side of the frame. More than any desktop, and keeps a capture under 1 GB.
 const MAX_SIDE: i32 = 16384;
 const PANEL: (f64, f64) = (320.0, 800.0);
@@ -36,7 +38,7 @@ struct App { preview: Mutex<Vec<u8>>, busy: Mutex<()> }
 
 fn sane(a: Area) -> Result<Rect, String> {
     if (1..=MAX_SIDE).contains(&a.w) && (1..=MAX_SIDE).contains(&a.h) && a.x.abs() < 100_000 && a.y.abs() < 100_000 { Ok(a.into()) }
-    else { Err(format!("Sizes go from 1 to {MAX_SIDE} pixels")) }
+    else { Err(format!("badSize {MAX_SIDE}")) }
 }
 
 /// Monitors, frame and the Pictures folder.
@@ -54,6 +56,10 @@ fn set_area(area: Area) -> Result<(), String> { overlay::set_area(sane(area)?); 
 
 #[tauri::command(async)]
 fn show_frame(on: bool) { overlay::show_frame(on) }
+
+/// Color of the frame: the one of the app.
+#[tauri::command(async)]
+fn set_accent(color: [u8; 3]) { overlay::set_accent(color) }
 
 /// Capture hotkey as MOD_* flags and a virtual key; key 0 = none. False when another app has it.
 #[tauri::command(async)]
@@ -85,8 +91,8 @@ fn free_path(folder: &Path, name: &str) -> PathBuf {
 #[allow(clippy::too_many_arguments)]
 fn capture_frame(window: WebviewWindow, state: State<'_, App>, placed: Vec<isize>, inside: Vec<isize>, background: String, color: [u8; 3],
     folder: Option<PathBuf>, name: String, copy: bool) -> Result<Shot, String> {
-    let _one = state.busy.try_lock().map_err(|_| "Already capturing")?;
-    if name.contains(['/', '\\', ':']) { return Err("Bad file name".into()); }
+    let _one = state.busy.try_lock().map_err(|_| "busy")?;
+    if name.contains(['/', '\\', ':']) { return Err("badName".into()); }
     let background = match background.as_str() {
         "transparent" => Background::Transparent, "color" => Background::Color(color), _ => Background::Screen,
     };
@@ -116,11 +122,34 @@ fn preview(state: State<'_, App>) -> tauri::ipc::Response { tauri::ipc::Response
 #[tauri::command]
 fn reveal(path: String) -> Result<(), String> {
     use std::os::windows::process::CommandExt;
-    if !Path::new(&path).exists() { return Err(format!("{path} no longer exists")); }
+    if !Path::new(&path).exists() { return Err(format!("gone {path}")); }
     // Explorer parses its own command line: the quotes go around the path only.
     std::process::Command::new("explorer.exe").raw_arg(format!("/select,\"{}\"", path.replace('/', "\\")))
         .spawn().map(|_| ()).map_err(|e| e.to_string())
 }
+
+/// Open a page of the repository of this app in the browser. Nothing else can be opened.
+#[tauri::command]
+fn open_url(url: String) -> Result<(), String> {
+    let page = url.strip_prefix(REPO).ok_or("address not allowed")?;
+    if !page.starts_with('/') || !page.bytes().all(|c| c.is_ascii_alphanumeric() || b"/-_.".contains(&c)) || page.contains("..") { return Err("address not allowed".into()); }
+    open_in_browser(&url)
+}
+
+#[cfg(windows)]
+fn open_in_browser(url: &str) -> Result<(), String> {
+    #[link(name = "shell32")]
+    extern "system" {
+        fn ShellExecuteW(hwnd: *mut std::ffi::c_void, verb: *const u16, file: *const u16, args: *const u16, dir: *const u16, show: i32) -> isize;
+    }
+    let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
+    let (verb, file) = (wide("open"), wide(url));
+    // SAFETY: both strings end in 0 and live until the call returns; the other pointers may be null.
+    let r = unsafe { ShellExecuteW(std::ptr::null_mut(), verb.as_ptr(), file.as_ptr(), std::ptr::null(), std::ptr::null(), 1) };
+    if r > 32 { Ok(()) } else { Err(format!("ShellExecute: {r}")) }
+}
+#[cfg(not(windows))]
+fn open_in_browser(_: &str) -> Result<(), String> { Err("only on Windows".into()) }
 
 /// Portable mode: keep WebView data next to the exe when that folder is writable.
 fn portable_data_dir() -> Option<PathBuf> {
@@ -138,7 +167,8 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .manage(App::default())
         .invoke_handler(tauri::generate_handler![
-            desktop_info, set_area, show_frame, set_hotkey, list_windows, place_window, capture_frame, preview, reveal
+            desktop_info, set_area, show_frame, set_hotkey, list_windows, place_window, capture_frame, preview, reveal,
+            set_accent, open_url
         ])
         .setup(|app| {
             // The frame lives on this thread, so Tauri's message loop serves it too.

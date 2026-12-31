@@ -8,6 +8,8 @@
 
 **Download:** get the latest `FrameFit-<version>-portable-win64.zip` from [Releases](../../releases), unzip it and run `FrameFit.exe`. There is nothing to install, and the app works offline.
 
+To update, close FrameFit and put the new `FrameFit.exe` in the place of the old one. Your settings are in the `FrameFit_data` folder next to it, so leave that folder where it is.
+
 ## Highlights
 
 - **Exact to the pixel:** a 2880 × 1800 frame gives a 2880 × 1800 PNG, whatever the Windows display scale.
@@ -36,9 +38,15 @@
   - A shortcut captures from any app: `Ctrl+Shift+F9`, or the keys you choose.
   - The FrameFit panel, the frame and the mouse pointer never appear in the picture, even when they are on top of it.
 
+- **Interface:** English and Spanish, dark theme, and a color of your choice for the app and its frame.
+- **New versions:** a notice inside the app when there is one. It can be turned off.
+- **Private:** your captures stay on your PC. The only connection asks GitHub, once a day at most, whether there is a new version.
+
 Requirements: Windows 11 (or Windows 10 version 2004 and later) with Microsoft Edge WebView2, which Windows 11 already includes. The .exe is not signed, so SmartScreen may warn the first time. Choose "More info" and then "Run anyway".
 
 Windows does not let a normal program move the windows of apps that run as administrator.
+
+Something does not work, or you have an idea? [Open an issue](../../issues/new/choose).
 
 ## How it works
 
@@ -55,10 +63,12 @@ The interface is plain HTML, CSS and JavaScript with no build step.
 
 Tests:
 
-- `npm test` with Node 22 checks the layout math. There is nothing to install.
+- `npm test` with Node 22 checks the layout math, the texts and the settings. There is nothing to install.
 - `cargo test --workspace` in `src-tauri` opens a real window, fits it to a frame, captures it and checks the pixels.
-- `npm run test:ui` runs the panel in headless Chromium and needs [Playwright](https://playwright.dev).
+- `npm run test:ui` runs the panel in headless Chromium. It needs [Playwright](https://playwright.dev) installed globally and `NODE_PATH` set to the output of `npm root -g`.
 
 ## License
 
-FrameFit is released under the [MIT License](LICENSE).
+FrameFit is source available under the [MIT License with the Commons Clause](LICENSE). You can use it for free, also at work, read the code and change it. You cannot sell FrameFit, or a product or service whose value comes mostly from it.
+
+What you make with FrameFit is yours: use your captures anywhere, also commercially, with no conditions. The Rust libraries built into the app keep their own licenses, which are in the zip.

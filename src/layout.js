@@ -5,17 +5,17 @@ export const MAX_SIDE = 16384;
 /** Sizes offered before the user saves any. */
 export const PRESETS = ['2880x1800', '2560x1600', '1920x1080', '1600x900', '1280x800', '1280x720', '1080x1080'];
 
-/** Column, columns taken, row, rows taken, in a grid of two by two. */
+/** Column, columns taken, row, rows taken, in a grid of two by two. Their names are `layout.<key>` in i18n.js. */
 export const LAYOUTS = {
-  full: { name: 'Whole frame', c: 0, cs: 2, r: 0, rs: 2 },
-  left: { name: 'Left half', c: 0, cs: 1, r: 0, rs: 2 },
-  right: { name: 'Right half', c: 1, cs: 1, r: 0, rs: 2 },
-  top: { name: 'Top half', c: 0, cs: 2, r: 0, rs: 1 },
-  bottom: { name: 'Bottom half', c: 0, cs: 2, r: 1, rs: 1 },
-  topLeft: { name: 'Top left quarter', c: 0, cs: 1, r: 0, rs: 1 },
-  topRight: { name: 'Top right quarter', c: 1, cs: 1, r: 0, rs: 1 },
-  bottomLeft: { name: 'Bottom left quarter', c: 0, cs: 1, r: 1, rs: 1 },
-  bottomRight: { name: 'Bottom right quarter', c: 1, cs: 1, r: 1, rs: 1 },
+  full: { c: 0, cs: 2, r: 0, rs: 2 },
+  left: { c: 0, cs: 1, r: 0, rs: 2 },
+  right: { c: 1, cs: 1, r: 0, rs: 2 },
+  top: { c: 0, cs: 2, r: 0, rs: 1 },
+  bottom: { c: 0, cs: 2, r: 1, rs: 1 },
+  topLeft: { c: 0, cs: 1, r: 0, rs: 1 },
+  topRight: { c: 1, cs: 1, r: 0, rs: 1 },
+  bottomLeft: { c: 0, cs: 1, r: 1, rs: 1 },
+  bottomRight: { c: 1, cs: 1, r: 1, rs: 1 },
 };
 
 /** "2880x1800", "2880 × 1800", "2880, 1800" → {w, h}; null when it is not a size. */
@@ -45,10 +45,10 @@ export function monitorAt(rect, monitors) {
   return best;
 }
 
-/** Why the frame cannot be captured on its monitor, or ''. */
+/** Why the frame cannot be captured on its monitor, as the key of a text and its value, or null. */
 export function frameProblem(area, monitor) {
-  if (area.w > monitor.w || area.h > monitor.h) return `Bigger than this screen (${sizeText(monitor)})`;
-  return contains(monitor, area) ? '' : 'Part of the frame is outside this screen';
+  if (area.w > monitor.w || area.h > monitor.h) return ['tooBig', sizeText(monitor)];
+  return contains(monitor, area) ? null : ['partOutside'];
 }
 
 /** Where a window goes for a layout. `gap` pixels are left around and between the cells; odd pixels go to the last cell. */

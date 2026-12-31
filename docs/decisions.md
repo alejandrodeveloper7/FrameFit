@@ -43,3 +43,22 @@ their own title bar have it inside the client area; the panel says so instead of
 **D-011 · 2026-12-26 · Square corners during an "inside" capture**
 Windows 11 rounds the bottom of the client area, which would cut a full 1920×1080 picture. The window gets
 `DWMWCP_DONOTROUND` only while it is captured. If Windows refuses, the corners are treated as in any other window.
+
+**D-012 · 2026-12-31 · Common base as a copied folder**
+Settings, languages, color and the notice of new versions are the same in several apps. `src/common/` is copied unchanged and has
+a version number. A package or a submodule was rejected: the apps have no build step, and one repository should be enough to build.
+The app only tells about new versions: updating by itself would need a signature and replace an exe that is in use.
+
+**D-013 · 2026-12-31 · MIT with the Commons Clause**
+Anyone can use, read and change the app, also at work, but not sell it. It is "source available", not open source. Plain MIT was
+replaced because it allows reselling the app. Captures have no conditions. `scripts/notices.mjs` writes the notices of the Rust
+libraries when the zip is made, so they never go stale.
+
+**D-014 · 2026-12-31 · Rust answers ids, the panel has the sentences**
+A failure is one word, with a detail after a space when it needs one ("moveRefused 5"). All the texts stay in one file, in both
+languages, and a test checks that every id has one. Errors of the system itself are shown as Windows gives them.
+Names of keys in the shortcut stay in English, as they are stored.
+
+**D-015 · 2026-12-31 · The frame takes the color of the app**
+It is the most visible part of the app, and another color helps when the window behind is blue too. The base only allows colors
+light enough for the dark label on them.
