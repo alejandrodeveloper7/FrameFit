@@ -208,7 +208,8 @@ await scenario('settings: language, color and new version', async (p) => {
   assert.deepEqual(await p.desk('accent'), [125, 140, 255]);
   await p.locator('.win').first().click(); await p.click('#fit'); await p.click('#capture'); await p.click('#exact-toggle');
   await p.getByText('Saved · Copied').waitFor();
-  await p.click('#settings'); await p.click('.base-color[title=teal]');
+  await p.click('#settings'); await p.click('.base-color[title=teal]'); const plain = await p.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    await p.click('[data-kind=back] [title=plum]'); assert.notEqual(await p.evaluate(() => getComputedStyle(document.body).backgroundColor), plain, 'the background follows its color');
   await p.waitForFunction(() => window.desk.accent.join() === '69,205,185');
   await p.shot('settings');
   await p.selectOption('.base select', 'es');

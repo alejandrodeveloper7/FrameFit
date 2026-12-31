@@ -49,7 +49,7 @@ Events: `frame-moved {x, y, w, h}`, `capture-hotkey`. Failures are "id" or "id d
 
 ## Common base and texts
 - `src/common/`: shared by several apps, see its `README.md`. `createBase`, `wireBase`, `core.js`.
-- `src/setup.js`: `REPO`, `base`, `t(key, …)`, `onBaseChange(fn)`, `failText(e)` (what Rust answers → text).
+- `src/setup.js`: `GREYS` (variables that follow the background color), `REPO`, `base`, `t(key, …)`, `onBaseChange(fn)`, `failText(e)` (what Rust answers → text).
 - `src/i18n.js`: `TEXTS`. Fixed texts of the page use `data-t`, `data-t-title`, `data-t-aria-label`. Layout names are `layout.<key>`.
 - `src/host.js`: also `appVersion`, `openUrl`, `setAccent`, `pickFolder(defaultPath, title)`.
 

@@ -28,7 +28,7 @@ src-tauri/native/            Win32, no Tauri
 - **Capture:** activate the front placed window → exclude own windows (`Hidden`) → one shot, or two with the backdrop
   in black and white right behind the last placed window → `cut_out` → optional color → PNG → file and clipboard.
 
-- **Color:** `--accent` → `showAccent()` → `set_accent` → the native frame is painted again.
+- **Color:** `--accent` (from the accent or the background color) → `showAccent()` → `set_accent` → the native frame is painted again.
 - **New version:** `base.check()` → `api.github.com`, once a day at most → link in the title of the first card.
 
 ## Threads

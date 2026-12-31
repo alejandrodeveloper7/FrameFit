@@ -372,7 +372,7 @@ async function start() {
   await refresh();
   const showVersion = wireBase(base, { settings: $('settings'), update: $('update'), failed: (text) => note('capture-note', text) });
   onBaseChange((name) => {
-    if (name === 'accent') return showAccent();
+    if (name === 'accent' || name === 'back') return showAccent();
     if (name !== 'lang') return;
     for (const id of ['window-note', 'capture-note']) note(id, '');
     drawTexts();

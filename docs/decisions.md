@@ -62,3 +62,9 @@ Names of keys in the shortcut stay in English, as they are stored.
 **D-015 · 2026-12-31 · The frame takes the color of the app**
 It is the most visible part of the app, and another color helps when the window behind is blue too. The base only allows colors
 light enough for the dark label on them.
+
+**D-016 · 2026-12-31 · The background takes the hue of a color, never its light**
+The person chooses among six backgrounds, besides the original colors. Only their hue is used: every grey keeps its place between dark
+and light and gets a bit more light, so the hue is seen and the text stays readable. The greys are variables of `:root`, listed in
+`GREYS` (`setup.js`). A free color was rejected: a light or strong one would leave text that cannot be read.
+With another background the accent may get more light too, and the native frame takes that same color.
