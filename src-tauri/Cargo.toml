@@ -3,10 +3,11 @@ members = ["native"]
 
 [package]
 name = "framefit"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 description = "FrameFit - Exact-size window screenshots"
 authors = ["alejandrodeveloper7"]
+license-file = "../LICENSE"
 repository = "https://github.com/alejandrodeveloper7/FrameFit"
 
 [build-dependencies]

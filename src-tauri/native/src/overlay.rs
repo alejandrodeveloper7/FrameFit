@@ -15,7 +15,6 @@ use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 pub enum Event { Moved(Rect), Hotkey }
 
-const ACCENT: COLORREF = 0x00ff_8c7d; // BGR of #7d8cff
 const HOTKEY_ID: i32 = 1;
 /// To the frame window: use this hotkey (wparam = MOD_* flags, lparam = virtual key, 0 = none). Answers 1 when it worked.
 const WM_SET_HOTKEY: u32 = WM_APP + 1;
@@ -23,6 +22,7 @@ const WM_SET_HOTKEY: u32 = WM_APP + 1;
 static FRAME: AtomicIsize = AtomicIsize::new(0);
 static BACKDROP: AtomicIsize = AtomicIsize::new(0);
 static BACKDROP_COLOR: AtomicU32 = AtomicU32::new(0);
+static ACCENT: AtomicU32 = AtomicU32::new(0x00ff_8c7d); // BGR of #7d8cff
 static LISTENER: OnceLock<Box<dyn Fn(Event) + Send + Sync>> = OnceLock::new();
 /// Area inside the frame, and how the frame is drawn around it.
 static STATE: Mutex<(Rect, Look)> = Mutex::new((Rect::new(0, 0, 0, 0), Look { border: 0, tab: Rect::new(0, 0, 0, 0), pad: 0 }));
@@ -75,11 +75,17 @@ pub fn set_area(area: Rect) {
 
 pub fn show_frame(on: bool) { unsafe { ShowWindow(frame(), if on { SW_SHOWNOACTIVATE } else { SW_HIDE }); } }
 
+/// Color of the frame and of its label. The text on it is dark, so it must be a light one.
+pub fn set_accent([r, g, b]: [u8; 3]) {
+    ACCENT.store(u32::from_le_bytes([r, g, b, 0]), SeqCst);
+    unsafe { InvalidateRect(frame(), std::ptr::null(), 1); }
+}
+
 unsafe fn paint(h: HWND) {
     let (area, l) = *STATE.lock().unwrap();
     let mut ps: PAINTSTRUCT = std::mem::zeroed();
     let dc = BeginPaint(h, &mut ps);
-    let brush = CreateSolidBrush(ACCENT);
+    let brush = CreateSolidBrush(ACCENT.load(SeqCst));
     let mut all: RECT = std::mem::zeroed();
     GetClientRect(h, &mut all);
     FillRect(dc, &all, brush);

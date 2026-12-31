@@ -4,74 +4,79 @@
 <meta charset="utf-8">
 <title>FrameFit</title>
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="common/common.css">
 </head>
 <body>
 <main>
   <section class="card">
-    <div class="card-title">Frame <label class="check end"><input type="checkbox" id="visible" checked> Show</label></div>
-    <div class="row">
-      <label class="num"><span>W</span><input id="w" inputmode="numeric" autocomplete="off" aria-label="Frame width"></label>
-      <button class="icon" id="swap" title="Swap width and height">⇄</button>
-      <label class="num"><span>H</span><input id="h" inputmode="numeric" autocomplete="off" aria-label="Frame height"></label>
+    <div class="card-title"><span data-t="frame">Frame</span>
+      <button class="link end" id="update" hidden></button>
+      <label class="check"><input type="checkbox" id="visible" checked> <span data-t="show">Show</span></label>
+      <button class="bare" id="settings" data-t-title="base.settings" data-t-aria-label="base.settings"><i class="ic-settings"></i></button>
     </div>
     <div class="row">
-      <select id="preset" aria-label="Saved sizes"></select>
-      <button class="icon" id="save-size" title="Save this size">+</button>
-      <button class="icon" id="drop-size" title="Remove this size from the list">−</button>
+      <label class="num"><span data-t="w">W</span><input id="w" inputmode="numeric" autocomplete="off" data-t-aria-label="frameW"></label>
+      <button class="icon" id="swap" data-t-title="swap">⇄</button>
+      <label class="num"><span data-t="h">H</span><input id="h" inputmode="numeric" autocomplete="off" data-t-aria-label="frameH"></label>
     </div>
     <div class="row">
-      <label class="num"><span>X</span><input id="x" inputmode="numeric" autocomplete="off" aria-label="Frame left"></label>
-      <label class="num"><span>Y</span><input id="y" inputmode="numeric" autocomplete="off" aria-label="Frame top"></label>
-      <button id="center" title="Center on its screen">Center</button>
+      <select id="preset" data-t-aria-label="sizes"></select>
+      <button class="icon" id="save-size" data-t-title="saveSize">+</button>
+      <button class="icon" id="drop-size" data-t-title="dropSize">−</button>
     </div>
-    <select id="screen" aria-label="Screen" hidden></select>
+    <div class="row">
+      <label class="num"><span>X</span><input id="x" inputmode="numeric" autocomplete="off" data-t-aria-label="frameX"></label>
+      <label class="num"><span>Y</span><input id="y" inputmode="numeric" autocomplete="off" data-t-aria-label="frameY"></label>
+      <button data-t="center" id="center" data-t-title="centerTip">Center</button>
+    </div>
+    <select id="screen" data-t-aria-label="screen" hidden></select>
     <div class="note" id="frame-note" hidden></div>
   </section>
 
   <section class="card grow">
-    <div class="card-title">Windows <label class="check end" title="Measure only the inside of the window, without its title bar"><input type="checkbox" id="inside"> Inside only</label></div>
-    <div class="list" id="windows" role="listbox" aria-label="Open windows"></div>
-    <button class="primary" id="fit" disabled>Fit to frame</button>
+    <div class="card-title"><span data-t="windows">Windows</span> <label class="check end" data-t-title="insideTip"><input type="checkbox" id="inside"> <span data-t="insideOnly">Inside only</span></label></div>
+    <div class="list" id="windows" role="listbox" data-t-aria-label="openWindows"></div>
+    <button data-t="fit" class="primary" id="fit" disabled>Fit to frame</button>
     <div class="layouts" id="layouts"></div>
     <div class="row">
-      <label class="num"><span>Gap</span><input id="gap" inputmode="numeric" autocomplete="off" aria-label="Gap in pixels"></label>
-      <button id="undo" disabled title="Put the last window back where it was">Undo</button>
-      <button id="exact-toggle" aria-expanded="false">Exact…</button>
+      <label class="num"><span data-t="gap">Gap</span><input id="gap" inputmode="numeric" autocomplete="off" data-t-aria-label="gapTip"></label>
+      <button data-t="undo" id="undo" disabled data-t-title="undoTip">Undo</button>
+      <button data-t="exact" id="exact-toggle" aria-expanded="false">Exact…</button>
     </div>
     <form id="exact" hidden>
       <div class="row">
-        <label class="num"><span>W</span><input id="ew" inputmode="numeric" autocomplete="off" aria-label="Window width"></label>
-        <label class="num"><span>H</span><input id="eh" inputmode="numeric" autocomplete="off" aria-label="Window height"></label>
+        <label class="num"><span data-t="w">W</span><input id="ew" inputmode="numeric" autocomplete="off" data-t-aria-label="winW"></label>
+        <label class="num"><span data-t="h">H</span><input id="eh" inputmode="numeric" autocomplete="off" data-t-aria-label="winH"></label>
       </div>
       <div class="row">
-        <label class="num"><span>X</span><input id="ex" inputmode="numeric" autocomplete="off" aria-label="Left inside the frame"></label>
-        <label class="num"><span>Y</span><input id="ey" inputmode="numeric" autocomplete="off" aria-label="Top inside the frame"></label>
-        <button id="apply">Apply</button>
+        <label class="num"><span>X</span><input id="ex" inputmode="numeric" autocomplete="off" data-t-aria-label="winX"></label>
+        <label class="num"><span>Y</span><input id="ey" inputmode="numeric" autocomplete="off" data-t-aria-label="winY"></label>
+        <button data-t="apply" id="apply">Apply</button>
       </div>
-      <div class="hint">X and Y count from the frame's top left corner.</div>
+      <div class="hint" data-t="exactHint">X and Y count from the frame's top left corner.</div>
     </form>
     <div class="note" id="window-note" hidden></div>
   </section>
 
   <section class="card">
-    <div class="card-title">Capture <button class="link end" id="shortcut" title="Click, then press the new shortcut"></button></div>
+    <div class="card-title"><span data-t="capture">Capture</span> <button class="link end" id="shortcut" data-t-title="shortcutTip"></button></div>
     <div class="row">
-      <div class="seg" id="background" role="radiogroup" aria-label="Background">
-        <button data-bg="screen" title="Keep what is behind the windows">Screen</button>
-        <button data-bg="transparent" title="Only the fitted windows, with clean rounded corners">Transparent</button>
-        <button data-bg="color" title="A plain color behind the fitted windows">Color</button>
+      <div class="seg" id="background" role="radiogroup" data-t-aria-label="background">
+        <button data-t="bgScreen" data-bg="screen" data-t-title="bgScreenTip">Screen</button>
+        <button data-t="bgClear" data-bg="transparent" data-t-title="bgClearTip">Transparent</button>
+        <button data-t="bgColor" data-bg="color" data-t-title="bgColorTip">Color</button>
       </div>
-      <input type="color" id="color" aria-label="Background color" hidden>
+      <input type="color" id="color" data-t-aria-label="bgPick" hidden>
     </div>
     <div class="row">
-      <label class="check"><input type="checkbox" id="to-file"> Save PNG</label>
-      <label class="check"><input type="checkbox" id="to-clipboard"> Copy</label>
+      <label class="check"><input type="checkbox" id="to-file"> <span data-t="savePng">Save PNG</span></label>
+      <label class="check"><input type="checkbox" id="to-clipboard"> <span data-t="copy">Copy</span></label>
       <button class="link end" id="folder"></button>
     </div>
-    <button class="primary big" id="capture">Capture</button>
+    <button data-t="captureNow" class="primary big" id="capture">Capture</button>
     <div class="result" id="result" hidden>
-      <div class="thumb"><img id="thumb" alt="Last capture"></div>
-      <div class="txt"><b id="result-size"></b><span id="result-text"></span><button class="link" id="reveal">Show in folder</button></div>
+      <div class="thumb"><img id="thumb" alt="" data-t-aria-label="last"></div>
+      <div class="txt"><b id="result-size"></b><span id="result-text"></span><button data-t="reveal" class="link" id="reveal">Show in folder</button></div>
     </div>
     <div class="note" id="capture-note" role="alert" hidden></div>
   </section>

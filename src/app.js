@@ -1,9 +1,11 @@
 // UI state and DOM. Geometry lives in layout.js, everything about Windows behind host.js.
 import * as host from './host.js';
+import { wireBase } from './common/dialog.js';
 import { DEFAULT_SHORTCUT, NO_SHORTCUT, shortcutOf } from './keys.js';
 import {
   LAYOUTS, PRESETS, cell, centered, fileName, frameProblem, monitorAt, overlaps, parseSize, rgb, same, sizeKey, sizeText, validSide,
 } from './layout.js';
+import { base, failText, onBaseChange, t } from './setup.js';
 
 const $ = (id) => document.getElementById(id);
 const STORE = 'framefit';
@@ -46,7 +48,8 @@ function showArea() {
   for (const k of ['x', 'y', 'w', 'h']) if (document.activeElement !== $(k)) write(k, S.area[k]);
   const i = monitorAt(S.area, rects());
   $('screen').value = i;
-  note('frame-note', frameProblem(S.area, S.monitors[i].rect));
+  const problem = frameProblem(S.area, S.monitors[i].rect);
+  note('frame-note', problem ? t(...problem) : '');
   drawSizes();
   drawWindows();
 }
@@ -55,7 +58,7 @@ async function setArea(area) {
   S.area = area;
   showArea();
   store();
-  await host.setArea(area).catch((e) => note('frame-note', String(e)));
+  await host.setArea(area).catch((e) => note('frame-note', failText(e)));
 }
 
 /** New size around the same middle, so a centered frame stays centered. */
@@ -67,7 +70,7 @@ function resizeArea({ w, h }) {
 function drawSizes() {
   const key = sizeKey(S.area), known = S.sizes.includes(key);
   const options = S.sizes.map((s) => new Option(sizeText(parseSize(s)), s));
-  if (!known) options.unshift(new Option('Saved sizes', ''));
+  if (!known) options.unshift(new Option(t('sizes'), ''));
   $('preset').replaceChildren(...options);
   $('preset').value = known ? key : '';
   $('save-size').disabled = known;
@@ -118,11 +121,14 @@ function drawWindows() {
     row.title = w.title;
     title.textContent = w.title;
     sub.className = 'sub';
-    sub.textContent = [w.app, w.minimized ? 'minimized' : sizeText(measured(w)), placed.has(w.id) && 'in frame'].filter(Boolean).join(' · ');
+    sub.textContent = [w.app, w.minimized ? t('minimized') : sizeText(measured(w)), placed.has(w.id) && t('inFrame')].filter(Boolean).join(' · ');
     row.append(title, sub);
     return row;
   }));
-  if (!S.windows.length) $('windows').innerHTML = '<div class="empty">No open windows</div>';
+  if (!S.windows.length) {
+    const empty = Object.assign(document.createElement('div'), { className: 'empty', textContent: t('noWindows') });
+    $('windows').replaceChildren(empty);
+  }
   const none = !selected();
   for (const b of [$('fit'), $('apply')]) b.disabled = none;
   // Side by side, the title bar of one window would cover the next one.
@@ -144,19 +150,19 @@ async function place(target, id = S.selected, inside = S.inside, undoing = false
     const { rect, before } = await host.placeWindow(id, target, inside);
     S.undo = undoing ? null : { id, rect: before, inside };
     if (undoing) S.placed.delete(id); else S.placed.set(id, inside);
-    if (same(rect, target)) note('window-note', undoing ? '' : `Exactly ${sizeText(rect)}`, true);
-    else if (rect.w === target.w && rect.h === target.h) note('window-note', 'Right size, but the app moved itself');
-    else note('window-note', `The app only allows ${sizeText(rect)}`);
+    if (same(rect, target)) note('window-note', undoing ? '' : t('fitted', sizeText(rect)), true);
+    else if (rect.w === target.w && rect.h === target.h) note('window-note', t('movedItself'));
+    else note('window-note', t('onlyAllows', sizeText(rect)));
     await refresh();
     const w = S.windows.find((o) => o.id === id);
-    if (inside && !undoing && w && w.inner.y - w.rect.y < 8) note('window-note', 'This app draws its own title bar, so it counts as inside');
-  } catch (e) { note('window-note', String(e)); await refresh(); }
+    if (inside && !undoing && w && w.inner.y - w.rect.y < 8) note('window-note', t('ownBar'));
+  } catch (e) { note('window-note', failText(e)); await refresh(); }
   drawWindows();
 }
 
 function placeLayout(name) {
   const to = cell(S.area, name, S.inside ? 0 : S.gap);
-  if (to.w < 1 || to.h < 1) note('window-note', 'The gap leaves no room for the window');
+  if (to.w < 1 || to.h < 1) note('window-note', t('gapTooBig'));
   else return place(to);
 }
 
@@ -180,9 +186,17 @@ function drawCapture() {
   $('to-file').checked = S.toFile;
   $('to-clipboard').checked = S.toClipboard;
   $('folder').hidden = !S.toFile;
-  $('folder').textContent = S.folder?.split(/[\\/]/).filter(Boolean).pop() || 'Choose folder';
-  $('folder').title = `${S.folder || ''}\nClick to change`;
+  $('folder').textContent = S.folder?.split(/[\\/]/).filter(Boolean).pop() || t('chooseFolder');
+  $('folder').title = t('folderTip', S.folder || '');
   $('capture').disabled = !S.toFile && !S.toClipboard;
+}
+
+function drawResult() {
+  if (!S.shot) return;
+  $('result-size').textContent = sizeText(S.shot);
+  $('result-text').textContent = [S.shot.path && t('saved'), S.shot.copied && t('copied')].filter(Boolean).join(' · ');
+  $('reveal').hidden = !S.shot.path;
+  $('result').hidden = false;
 }
 
 let capturing = false;
@@ -205,16 +219,13 @@ async function capture() {
     const old = $('thumb').src;
     $('thumb').src = URL.createObjectURL(new Blob([await host.preview()], { type: 'image/png' }));
     if (old.startsWith('blob:')) URL.revokeObjectURL(old);
-    $('result-size').textContent = sizeText(shot);
-    $('result-text').textContent = [shot.path && 'Saved', shot.copied && 'Copied'].filter(Boolean).join(' · ');
-    $('reveal').hidden = !shot.path;
-    $('result').hidden = false;
-    if (plain) note('capture-note', 'No window fitted to the frame, so the background stayed');
-  } catch (e) { note('capture-note', String(e)); } finally { capturing = false; }
+    drawResult();
+    if (plain) note('capture-note', t('plain'));
+  } catch (e) { note('capture-note', failText(e)); } finally { capturing = false; }
 }
 
 async function chooseFolder() {
-  const f = await host.pickFolder(S.folder || undefined);
+  const f = await host.pickFolder(S.folder || undefined, t('saveIn'));
   if (f) { S.folder = f; store(); drawCapture(); }
 }
 
@@ -226,7 +237,7 @@ async function useShortcut(s) {
   return ok;
 }
 function drawShortcut() {
-  $('shortcut').textContent = recording ? 'Press keys… (Esc cancels)' : S.shortcut.text || 'Set a shortcut';
+  $('shortcut').textContent = recording ? t('pressKeys') : S.shortcut.text || t('setShortcut');
   $('shortcut').classList.toggle('busy', recording);
 }
 /** Listen for the next key combination. The current one is released, or pressing it would capture. */
@@ -241,7 +252,7 @@ async function record() {
     removeEventListener('keydown', onKey, true); removeEventListener('keyup', onKey, true); removeEventListener('blur', cancel);
     recording = false;
     if (!(await useShortcut(chosen))) {
-      note('capture-note', `${chosen.text} is used by another app`);
+      note('capture-note', t('taken', chosen.text));
       if (chosen !== before) await host.setHotkey(before);
     }
     drawShortcut();
@@ -284,8 +295,7 @@ function wire() {
     const b = document.createElement('button'), i = document.createElement('i');
     const at = [l.r, 2 - l.c - l.cs, 2 - l.r - l.rs, l.c].map((n) => `${n * 50}%`).join(' ');
     i.style.setProperty('--at', at);
-    b.title = l.name;
-    b.setAttribute('aria-label', l.name);
+    b.dataset.tTitle = b.dataset.tAriaLabel = `layout.${key}`;
     b.onclick = () => placeLayout(key);
     b.append(i);
     $('layouts').append(b);
@@ -324,24 +334,35 @@ function wire() {
   $('folder').onclick = chooseFolder;
   $('capture').onclick = capture;
   $('shortcut').onclick = record;
-  $('reveal').onclick = () => host.reveal(S.shot.path).catch((e) => note('capture-note', String(e)));
+  $('reveal').onclick = () => host.reveal(S.shot.path).catch((e) => note('capture-note', failText(e)));
   host.onHotkey(capture);
   host.onFrameMoved((area) => { S.area = area; showArea(); store(); });
 }
+
+// ---- language and color ----
+/** Everything with words that does not depend on the frame. */
+function drawTexts() {
+  base.localize();
+  $('screen').replaceChildren(...S.monitors.map((m, i) =>
+    new Option(`${t('screenN', i + 1, m.primary)} · ${sizeText(m.rect)} · ${Math.round(m.scale * 100)}%`, i)));
+  drawCapture();
+  drawResult();
+  drawShortcut();
+}
+/** The frame on the desktop takes the color of the app. */
+const showAccent = () => host.setAccent(rgb(getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()));
 
 async function start() {
   wire();
   const info = await host.desktopInfo();
   S.monitors = info.monitors;
   S.folder ||= info.pictures;
-  $('screen').replaceChildren(...S.monitors.map((m, i) =>
-    new Option(`Screen ${i + 1}${m.primary ? ' (main)' : ''} · ${sizeText(m.rect)} · ${Math.round(m.scale * 100)}%`, i)));
   $('screen').hidden = S.monitors.length < 2;
   write('gap', S.gap);
   $('inside').checked = S.inside;
-  drawCapture();
-  drawShortcut();
-  if (!(await useShortcut(S.shortcut))) note('capture-note', `${S.shortcut.text} is used by another app. Click it to choose another.`);
+  drawTexts();
+  await showAccent();
+  if (!(await useShortcut(S.shortcut))) note('capture-note', t('takenStart', S.shortcut.text));
   // Last frame if its screen is still there; else a centered one that fits.
   const main = rects()[0];
   const kept = saved.area && rects().some((m) => overlaps(saved.area, m)) ? saved.area : null;
@@ -349,6 +370,15 @@ async function start() {
   await setArea(kept || centered(first, main));
   await host.showFrame(true);
   await refresh();
+  const showVersion = wireBase(base, { settings: $('settings'), update: $('update'), failed: (text) => note('capture-note', text) });
+  onBaseChange((name) => {
+    if (name === 'accent') return showAccent();
+    if (name !== 'lang') return;
+    for (const id of ['window-note', 'capture-note']) note(id, '');
+    drawTexts();
+    showArea();
+    showVersion();
+  });
   setInterval(() => { if (!document.hidden && !capturing) refresh().catch(() => {}); }, 1000);
 }
-start().catch((e) => note('capture-note', String(e)));
+start().catch((e) => note('capture-note', failText(e)));

@@ -1,0 +1,33 @@
+// Every text of the interface, [English, Spanish] side by side. `TEXTS` has the shape that the common base expects.
+const ALL = {
+  // frame
+  frame: ['Frame', 'Marco'], show: ['Show', 'Mostrar'], w: ['W', 'An'], h: ['H', 'Al'], frameW: ['Frame width', 'Ancho del marco'], frameH: ['Frame height', 'Alto del marco'], swap: ['Swap width and height', 'Intercambiar ancho y alto'],
+  sizes: ['Saved sizes', 'Tamaños guardados'], saveSize: ['Save this size', 'Guardar este tamaño'], dropSize: ['Remove this size from the list', 'Quitar este tamaño de la lista'],
+  frameX: ['Frame left', 'Izquierda del marco'], frameY: ['Frame top', 'Arriba del marco'], center: ['Center', 'Centrar'], centerTip: ['Center on its screen', 'Centrar en su pantalla'],
+  screen: ['Screen', 'Pantalla'], screenN: [(n, main) => `Screen ${n}${main ? ' (main)' : ''}`, (n, main) => `Pantalla ${n}${main ? ' (principal)' : ''}`],
+  tooBig: [(s) => `Bigger than this screen (${s})`, (s) => `Más grande que esta pantalla (${s})`], partOutside: ['Part of the frame is outside this screen', 'Una parte del marco está fuera de esta pantalla'],
+
+  // windows
+  windows: ['Windows', 'Ventanas'], openWindows: ['Open windows', 'Ventanas abiertas'], noWindows: ['No open windows', 'No hay ventanas abiertas'], insideOnly: ['Inside only', 'Solo el interior'], insideTip: ['Measure only the inside of the window, without its title bar', 'Medir solo el interior de la ventana, sin su barra de título'],
+  minimized: ['minimized', 'minimizada'], inFrame: ['in frame', 'en el marco'], fit: ['Fit to frame', 'Ajustar al marco'], gap: ['Gap', 'Hueco'], gapTip: ['Gap in pixels', 'Hueco en píxeles'], undo: ['Undo', 'Deshacer'], undoTip: ['Put the last window back where it was', 'Devolver la última ventana a su sitio'],
+  'layout.left': ['Left half', 'Mitad izquierda'], 'layout.right': ['Right half', 'Mitad derecha'], 'layout.top': ['Top half', 'Mitad superior'], 'layout.bottom': ['Bottom half', 'Mitad inferior'],
+  'layout.topLeft': ['Top left quarter', 'Cuarto superior izquierdo'], 'layout.topRight': ['Top right quarter', 'Cuarto superior derecho'], 'layout.bottomLeft': ['Bottom left quarter', 'Cuarto inferior izquierdo'], 'layout.bottomRight': ['Bottom right quarter', 'Cuarto inferior derecho'],
+  exact: ['Exact…', 'Exacto…'], winW: ['Window width', 'Ancho de la ventana'], winH: ['Window height', 'Alto de la ventana'], winX: ['Left inside the frame', 'Izquierda dentro del marco'], winY: ['Top inside the frame', 'Arriba dentro del marco'], apply: ['Apply', 'Aplicar'], exactHint: ["X and Y count from the frame's top left corner.", 'X e Y cuentan desde la esquina superior izquierda del marco.'],
+  fitted: [(s) => `Exactly ${s}`, (s) => `Exactamente ${s}`], movedItself: ['Right size, but the app moved itself', 'Tamaño correcto, pero la app se ha movido'], onlyAllows: [(s) => `The app only allows ${s}`, (s) => `La app solo permite ${s}`],
+  ownBar: ['This app draws its own title bar, so it counts as inside', 'Esta app dibuja su propia barra de título, así que cuenta como interior'], gapTooBig: ['The gap leaves no room for the window', 'El hueco no deja sitio para la ventana'],
+
+  // capture
+  capture: ['Capture', 'Captura'], captureNow: ['Capture', 'Capturar'], shortcutTip: ['Click, then press the new shortcut', 'Haz clic y pulsa el atajo nuevo'], pressKeys: ['Press keys… (Esc cancels)', 'Pulsa las teclas… (Esc cancela)'], setShortcut: ['Set a shortcut', 'Poner un atajo'],
+  taken: [(s) => `${s} is used by another app`, (s) => `Otra app ya usa ${s}`], takenStart: [(s) => `${s} is used by another app. Click it to choose another.`, (s) => `Otra app ya usa ${s}. Haz clic en él para elegir otro.`],
+  background: ['Background', 'Fondo'], bgScreen: ['Screen', 'Pantalla'], bgScreenTip: ['Keep what is behind the windows', 'Mantener lo que hay detrás de las ventanas'], bgClear: ['Transparent', 'Transparente'], bgClearTip: ['Only the fitted windows, with clean rounded corners', 'Solo las ventanas ajustadas, con las esquinas redondeadas limpias'], bgColor: ['Color', 'Color'], bgColorTip: ['A plain color behind the fitted windows', 'Un color liso detrás de las ventanas ajustadas'], bgPick: ['Background color', 'Color del fondo'],
+  savePng: ['Save PNG', 'Guardar PNG'], copy: ['Copy', 'Copiar'], chooseFolder: ['Choose folder', 'Elegir carpeta'], folderTip: [(f) => `${f}\nClick to change`, (f) => `${f}\nHaz clic para cambiarla`], saveIn: ['Save captures in', 'Guardar las capturas en'],
+  last: ['Last capture', 'Última captura'], saved: ['Saved', 'Guardada'], copied: ['Copied', 'Copiada'], reveal: ['Show in folder', 'Ver en la carpeta'], plain: ['No window fitted to the frame, so the background stayed', 'No hay ninguna ventana ajustada al marco, así que se ha mantenido el fondo'],
+
+  // what Rust answers when something fails
+  'err.badSize': [(max) => `Sizes go from 1 to ${max} pixels`, (max) => `Los tamaños van de 1 a ${max} píxeles`], 'err.busy': ['Already capturing', 'Ya se está capturando'], 'err.badName': ['Bad file name', 'Nombre de archivo no válido'], 'err.gone': [(p) => `${p} no longer exists`, (p) => `${p} ya no existe`],
+  'err.closed': ['That window is closed', 'Esa ventana está cerrada'], 'err.hung': ['That app is not responding', 'Esa app no responde'], 'err.noMeasure': ['Could not measure that window', 'No se ha podido medir esa ventana'], 'err.admin': ['That app runs as administrator, so Windows does not let FrameFit move it', 'Esa app se ejecuta como administrador, así que Windows no deja que FrameFit la mueva'], 'err.moveRefused': [(n) => `Windows refused to move that window (error ${n})`, (n) => `Windows no ha dejado mover esa ventana (error ${n})`],
+  'err.noMemory': ['Not enough memory for this capture', 'No hay memoria suficiente para esta captura'], 'err.noCopy': [(n) => `Windows could not copy the screen (error ${n})`, (n) => `Windows no ha podido copiar la pantalla (error ${n})`], 'err.empty': ['The frame has no size', 'El marco no tiene tamaño'], 'err.outside': ['Part of the frame is outside the screen. Move it or make it smaller.', 'Una parte del marco está fuera de la pantalla. Muévelo o hazlo más pequeño.'], 'err.nothing': ['Fit a window to the frame first, or set the background to Screen', 'Ajusta antes una ventana al marco o elige el fondo Pantalla'],
+  'err.clipboardBusy': ['Another app is using the clipboard', 'Otra app está usando el portapapeles'], 'err.clipboard': ['Could not copy to the clipboard', 'No se ha podido copiar al portapapeles'],
+};
+const pick = (i) => Object.fromEntries(Object.entries(ALL).map(([k, v]) => [k, v[i]]));
+export const TEXTS = { en: pick(0), es: pick(1) };

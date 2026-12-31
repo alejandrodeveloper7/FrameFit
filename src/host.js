@@ -11,6 +11,11 @@ export const setHotkey = ({ modifiers, key }) => call('set_hotkey', { modifiers,
 export const captureFrame = (options) => call('capture_frame', options);
 export const preview = () => call('preview');
 export const reveal = (path) => call('reveal', { path });
-export const pickFolder = (defaultPath) => T.dialog.open({ directory: true, defaultPath, title: 'Save captures in' });
+export const setAccent = (color) => call('set_accent', { color });
+/** Version of the running app, or '' when unknown. */
+export const appVersion = () => T.app.getVersion().catch(() => '');
+/** Open a page in the browser. main.rs only accepts pages of this repository. */
+export const openUrl = (url) => call('open_url', { url });
+export const pickFolder = (defaultPath, title) => T.dialog.open({ directory: true, defaultPath, title });
 export const onFrameMoved = (f) => T.event.listen('frame-moved', (e) => f(e.payload));
 export const onHotkey = (f) => T.event.listen('capture-hotkey', () => f());
