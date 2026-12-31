@@ -38,7 +38,7 @@ To update, close FrameFit and put the new `FrameFit.exe` in the place of the old
   - A shortcut captures from any app: `Ctrl+Shift+F9`, or the keys you choose.
   - The FrameFit panel, the frame and the mouse pointer never appear in the picture, even when they are on top of it.
 
-- **Interface:** English and Spanish, dark theme, and a color of your choice for the app and its frame.
+- **Interface:** English and Spanish, dark theme, and the background and accent colors of your choice. The frame takes the accent.
 - **New versions:** a notice inside the app when there is one. It can be turned off.
 - **Private:** your captures stay on your PC. The only connection asks GitHub, once a day at most, whether there is a new version.
 

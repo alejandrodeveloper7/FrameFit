@@ -3,6 +3,8 @@
   --text: #e7e8ec; --dim: #9a9eab; --faint: #7a7f90; --accent: #7d8cff; --accent2: #5a6bf0; --on-accent: #fff; --mut: var(--dim);
   --warn: #ffbe5c; --ok: #6fd3a0; --field: #14151a; --radius: 8px;
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  /* more surfaces and lines: with the ones above, they follow the background color (GREYS in setup.js) */
+  --hover: #282b34; --hover-line: #444958; --on: #2f3445; --pop: #1f2229; --thumb: #2f333d;
 }
 /* A color chosen in Settings is also the one of the solid buttons. */
 :root[data-own-accent] { --accent2: var(--accent); }
@@ -11,7 +13,7 @@
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 13px/1.4 var(--font); overflow: hidden; user-select: none; }
 button, input, select { font: inherit; color: var(--text); border: 1px solid var(--line2); border-radius: 6px; height: 28px; outline: none; min-width: 0; }
 button { background: var(--panel2); padding: 0 11px; cursor: pointer; white-space: nowrap; }
-button:hover:not(:disabled) { background: #282b34; border-color: #444958; }
+button:hover:not(:disabled) { background: var(--hover); border-color: var(--hover-line); }
 button:disabled { opacity: .4; cursor: default; }
 button.primary { background: var(--accent2); border-color: var(--accent2); color: var(--on-accent); font-weight: 600; }
 button.primary:hover:not(:disabled) { background: var(--accent2); border-color: var(--accent2); filter: brightness(1.12); }
@@ -51,8 +53,8 @@ main { height: 100%; padding: 8px; display: flex; flex-direction: column; gap: 8
 
 .list { flex: 1 1 130px; min-height: 130px; height: 130px; overflow-y: auto; background: var(--field); border: 1px solid var(--line2); border-radius: 6px; padding: 3px; }
 .win { padding: 4px 7px; border-radius: 4px; cursor: pointer; border-left: 3px solid transparent; }
-.win:hover { background: #1f2229; }
-.win.on { background: #2f3445; }
+.win:hover { background: var(--pop); }
+.win.on { background: var(--on); }
 .win.placed { border-left-color: var(--accent); }
 .win div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .win .sub { color: var(--dim); font-size: 11.5px; font-variant-numeric: tabular-nums; }
@@ -68,15 +70,15 @@ main { height: 100%; padding: 8px; display: flex; flex-direction: column; gap: 8
 .seg { display: flex; flex: 1; border: 1px solid var(--line2); border-radius: 6px; overflow: hidden; }
 .seg button { flex: 1 1 auto; border: 0; border-radius: 0; height: 26px; background: transparent; padding: 0 6px; }
 .seg button + button { border-left: 1px solid var(--line2); }
-.seg button.on { background: #2f3445; color: #fff; }
+.seg button.on { background: var(--on); color: #fff; }
 .seg button:focus-visible { box-shadow: inset 0 0 0 1px var(--accent); }
 
 .result { display: flex; gap: 9px; align-items: center; }
-.thumb { width: 92px; height: 58px; flex: none; display: grid; place-items: center; border-radius: 4px; overflow: hidden; background: repeating-conic-gradient(#2b2e37 0 25%, #20232a 0 50%) 0 0/10px 10px; }
+.thumb { width: 92px; height: 58px; flex: none; display: grid; place-items: center; border-radius: 4px; overflow: hidden; background: repeating-conic-gradient(var(--line) 0 25%, var(--panel2) 0 50%) 0 0/10px 10px; }
 .thumb img { max-width: 100%; max-height: 100%; display: block; }
 .result .txt { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; font-size: 12px; color: var(--dim); }
 .result b { color: var(--text); font-size: 13px; font-variant-numeric: tabular-nums; }
-::-webkit-scrollbar { width: 9px; } ::-webkit-scrollbar-thumb { background: #2f333d; border-radius: 5px; border: 2px solid var(--field); }
+::-webkit-scrollbar { width: 9px; } ::-webkit-scrollbar-thumb { background: var(--thumb); border-radius: 5px; border: 2px solid var(--field); }
 /* The dialogs of the common base in a panel this narrow. */
 .base-dialog button:not(.base-color) { height: auto; min-height: 28px; padding: 4px 11px; white-space: normal; }
 .base-dialog .base-foot { flex-wrap: wrap; }
